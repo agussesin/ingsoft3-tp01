@@ -142,3 +142,5 @@ El archivo `.env` contiene datos locales y está excluido de Git. `.env.example`
 ## Evidencias
 
 Las capturas de las actividades se encuentran en la carpeta `evidencias`. La imagen `registry-aplicacion-funcionando.png` demuestra que la aplicación levantada desde las imágenes publicadas permite crear y listar reservas.
+
+Documentación revisada para la defensa final.
