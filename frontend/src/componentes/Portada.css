@@ -59,7 +59,7 @@
 @media (min-width: 1025px) {
   .portada {
     position: sticky;
-    top: clamp(32px, 5vw, 64px);
+    top: var(--escena-y);
   }
 }
 

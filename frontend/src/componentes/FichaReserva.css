@@ -5,6 +5,7 @@
     'hora lugar'
     'hora datos'
     'hora acciones';
+  align-content: start;
   gap: 0.25rem 1.5rem;
   padding: 1rem 1.25rem;
   background: var(--papel-2);

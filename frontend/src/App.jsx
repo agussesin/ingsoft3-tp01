@@ -1,23 +1,35 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react'
 import './App.css'
 import {
   cargarReservasDesdeApi,
   eliminarReservaEnApi,
   guardarReservaEnApi,
 } from './api'
-
 import {
+  estadoAHash,
+  hashAEstado,
+  navegar,
+  reemplazarHash,
+  resolverNavegacion,
+} from './navegacion'
+import {
+  categoriaDeLugar,
+  claveLugar,
   construirArchivo,
-  dosDigitos,
   esFechaFutura,
   fechaParaInput,
   normalizarReserva,
-  textoCantidadReservas,
 } from './reservas'
 import Aviso from './componentes/Aviso'
-import FichaReserva from './componentes/FichaReserva'
-import FormularioReserva from './componentes/FormularioReserva'
 import Mesa from './componentes/Mesa'
+import Panel from './componentes/Panel'
 import Portada from './componentes/Portada'
 
 const FORMULARIO_INICIAL = {
@@ -27,30 +39,51 @@ const FORMULARIO_INICIAL = {
   cantidadPersonas: 1,
 }
 
+const CAMPOS = 'input, select, textarea'
+
 function App() {
   const [reservas, setReservas] = useState([])
   const [formulario, setFormulario] = useState(FORMULARIO_INICIAL)
-  const [reservaEditada, setReservaEditada] = useState(null)
-  const [vista, setVista] = useState('lista')
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
-  // Etapa 3: estado local de la categoría abierta. El reducer de
-  // navegacion.js se conecta en la etapa 4.
-  const [categoriaActiva, setCategoriaActiva] = useState(null)
+  const [errorDeCarga, setErrorDeCarga] = useState(false)
+  // Hasta la primera acción del usuario no se mueve el foco (p. ej. al
+  // restaurar una vista desde el hash al recargar).
+  const [interactuo, setInteractuo] = useState(false)
+
+  const [navegacion, despachar] = useReducer(
+    navegar,
+    window.location.hash,
+    hashAEstado,
+  )
 
   const archivo = useMemo(() => construirArchivo(reservas), [reservas])
+  const vista = resolverNavegacion(navegacion, archivo, cargando)
+  const panel = vista.panel
+  const reservaEditada = panel?.modo === 'form' ? panel.reservaId : null
+  const hash = estadoAHash(vista)
 
-  function alternarCategoria(id) {
-    setCategoriaActiva((actual) => (actual === id ? null : id))
+  // Elemento que abrió el panel: recibe el foco al volver al fichero.
+  const origen = useRef(null)
+
+  function ir(accion, elemento) {
+    if (elemento && !panel) {
+      origen.current = elemento
+    }
+
+    setInteractuo(true)
+    despachar(accion)
   }
 
   const cargarReservas = useCallback(async () => {
     try {
       const datos = await cargarReservasDesdeApi()
       setError('')
+      setErrorDeCarga(false)
       setReservas(datos)
     } catch (problema) {
       setError(problema.message)
+      setErrorDeCarga(true)
     } finally {
       setCargando(false)
     }
@@ -61,6 +94,58 @@ function App() {
     cargarReservas()
   }, [cargarReservas])
 
+  // La vista se refleja en el hash (sin agregar historial)…
+  useEffect(() => {
+    reemplazarHash(hash)
+  }, [hash])
+
+  // …y una edición manual de la URL se refleja en la vista.
+  useEffect(() => {
+    function alCambiarHash() {
+      despachar({ tipo: 'restaurar', estado: hashAEstado(window.location.hash) })
+    }
+
+    window.addEventListener('hashchange', alCambiarHash)
+    return () => window.removeEventListener('hashchange', alCambiarHash)
+  }, [])
+
+  // Esc vuelve un nivel, salvo con el foco en un campo (no se pierde lo cargado).
+  useEffect(() => {
+    function alPresionar(evento) {
+      if (evento.key !== 'Escape' || evento.defaultPrevented) {
+        return
+      }
+
+      if (evento.target instanceof Element && evento.target.closest(CAMPOS)) {
+        return
+      }
+
+      setInteractuo(true)
+      despachar({ tipo: 'volverUnNivel' })
+    }
+
+    document.addEventListener('keydown', alPresionar)
+    return () => document.removeEventListener('keydown', alPresionar)
+  }, [])
+
+  // Al cerrar el panel, el foco vuelve a quien lo abrió o a una pestaña.
+  const habiaPanel = useRef(panel !== null)
+  useEffect(() => {
+    const hayPanel = panel !== null
+
+    if (habiaPanel.current && !hayPanel) {
+      const anterior = origen.current
+      const destino = anterior?.isConnected && !anterior.closest('[inert]')
+        ? anterior
+        : document.querySelector('.pestana--activa') ?? document.querySelector('.pestana')
+
+      destino?.focus()
+      origen.current = null
+    }
+
+    habiaPanel.current = hayPanel
+  }, [panel])
+
   function actualizarCampo(evento) {
     const { name, value } = evento.target
 
@@ -70,11 +155,14 @@ function App() {
     }))
   }
 
-  function abrirNuevaReserva() {
+  function abrirNuevaReserva(evento) {
     setFormulario(FORMULARIO_INICIAL)
-    setReservaEditada(null)
     setError('')
-    setVista('formulario')
+    ir({ tipo: 'nuevaReserva' }, evento?.currentTarget)
+  }
+
+  function verReservas(evento) {
+    ir({ tipo: 'verTodas' }, evento?.currentTarget)
   }
 
   function editarReserva(reserva) {
@@ -85,9 +173,8 @@ function App() {
       cantidadPersonas: reserva.cantidadPersonas,
     })
 
-    setReservaEditada(reserva.id)
     setError('')
-    setVista('formulario')
+    ir({ tipo: 'editar', reservaId: reserva.id })
   }
 
   async function guardarReserva(evento) {
@@ -106,9 +193,14 @@ function App() {
       await guardarReservaEnApi(datos, reservaEditada)
 
       setFormulario(FORMULARIO_INICIAL)
-      setReservaEditada(null)
-      setVista('lista')
+      // Primero los datos, después la vista: el panel del lugar guardado
+      // nunca aparece vacío un instante.
       await cargarReservas()
+      ir({
+        tipo: 'guardado',
+        categoria: categoriaDeLugar(datos.lugar),
+        lugar: claveLugar(datos.lugar),
+      })
     } catch (problema) {
       setError(problema.message)
     }
@@ -129,96 +221,80 @@ function App() {
       await eliminarReservaEnApi(id)
 
       await cargarReservas()
+      // El botón borrado ya no existe: el foco pasa al título del panel.
+      requestAnimationFrame(() => {
+        document.getElementById('panel-titulo')?.focus()
+      })
     } catch (problema) {
       setError(problema.message)
     }
   }
 
-  const enFormulario = vista === 'formulario'
+  function reintentarCarga() {
+    setCargando(true)
+    setError('')
+    setErrorDeCarga(false)
+    cargarReservas()
+  }
+
+  // Un único role="alert": dentro del formulario si está abierto; si no,
+  // arriba del panel o de la mesa (nunca en dos lugares).
+  const aviso = error ? (
+    <>
+      <Aviso mensaje={error} />
+      {errorDeCarga && (
+        <button
+          type="button"
+          className="enlace reintentar"
+          onClick={reintentarCarga}
+        >
+          Reintentar
+        </button>
+      )}
+    </>
+  ) : null
 
   return (
     <div className="escena">
       <Portada
         totalReservas={cargando ? null : reservas.length}
+        sinDatos={errorDeCarga}
         onNuevaReserva={abrirNuevaReserva}
-        onVerReservas={() => setVista('lista')}
+        onVerReservas={verReservas}
       />
 
       <main className="principal">
         <Mesa
           archivo={archivo}
-          categoriaActiva={categoriaActiva}
+          categoriaActiva={vista.categoria}
           cargando={cargando}
-          onAlternarCategoria={alternarCategoria}
+          oculta={panel !== null}
+          aviso={panel ? null : aviso}
+          onAlternarCategoria={(id) => ir({ tipo: 'abrirCategoria', categoria: id })}
+          onAbrirLugar={(lugar, categoria, elemento) => ir(
+            { tipo: 'abrirLugar', categoria: categoria.id, lugar: lugar.clave },
+            elemento,
+          )}
         />
 
-        <div className="principal__hoja">
-          {!enFormulario && <Aviso mensaje={error} />}
-
-          {enFormulario ? (
-            <FormularioReserva
-              formulario={formulario}
-              editando={reservaEditada !== null}
-              aviso={<Aviso mensaje={error} />}
-              onCambio={actualizarCampo}
-              onGuardar={guardarReserva}
-              onCancelar={() => setVista('lista')}
-            />
-          ) : (
-            <section className="hoja" aria-labelledby="titulo-agenda">
-              <span className="hoja__lengueta mono" aria-hidden="true">
-                Archivo completo
-              </span>
-
-              <div className="hoja__contenido">
-                <header className="cabecera">
-                  <span className="cabecera__numero" aria-hidden="true">
-                    {cargando ? '—' : dosDigitos(reservas.length)}
-                  </span>
-                  <p className="mono">
-                    Agenda ·{' '}
-                    {cargando
-                      ? 'abriendo el archivo'
-                      : textoCantidadReservas(reservas.length)}
-                  </p>
-                  <h2 id="titulo-agenda">Próximas reservas</h2>
-                </header>
-
-                {cargando ? (
-                  <div className="estado">
-                    <div className="estado__fichas" aria-hidden="true">
-                      <span />
-                      <span />
-                      <span />
-                    </div>
-                    <p className="mono">Cargando reservas...</p>
-                  </div>
-                ) : reservas.length === 0 ? (
-                  <div className="estado">
-                    <h3 className="estado__titulo">
-                      Todavía no hay reservas
-                    </h3>
-                    <p className="estado__nota">
-                      Creá la primera para comenzar.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="lista-reservas">
-                    {reservas.map((reserva, indice) => (
-                      <FichaReserva
-                        key={reserva.id}
-                        reserva={reserva}
-                        numero={indice + 1}
-                        onEditar={editarReserva}
-                        onEliminar={eliminarReserva}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </section>
-          )}
-        </div>
+        {panel && (
+          <Panel
+            panel={panel}
+            archivo={archivo}
+            reservas={reservas}
+            cargando={cargando}
+            enfocar={interactuo}
+            formulario={formulario}
+            aviso={aviso}
+            onFichero={() => ir({ tipo: 'cerrarCategoria' })}
+            onCategoria={() => ir({ tipo: 'cerrarPanel' })}
+            onCambio={actualizarCampo}
+            onGuardar={guardarReserva}
+            onCancelar={() => ir({ tipo: 'cancelar' })}
+            onEditar={editarReserva}
+            onEliminar={eliminarReserva}
+          />
+        )}
       </main>
     </div>
   )

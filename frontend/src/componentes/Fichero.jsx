@@ -2,8 +2,11 @@ import Pestana from './Pestana'
 import './Fichero.css'
 
 const TOTAL_HOJAS = 26
-const PRIMERA = 3
-const ULTIMA = TOTAL_HOJAS - 3
+// Los separadores se concentran en un tramo corto de la caja: con la
+// rotación en Y, cuanto más se separan en profundidad, más tapa la pestaña de
+// adelante el nombre de la de atrás.
+const PRIMERA = 7
+const ULTIMA = 16
 
 // Reparte los separadores de categoría entre las hojas, de atrás hacia adelante.
 function construirHojas(categorias) {

@@ -1,6 +1,12 @@
-/* Composición: portada a la izquierda; a la derecha el fichero y, debajo, la hoja (lista o formulario). */
+/* Composición: la portada a la izquierda y, a la derecha, un escenario de una
+   sola celda con dos capas: la mesa (fichero) y el panel (lugar, lista o
+   formulario). En desktop todo entra en el viewport, sin scroll de página. */
 
 .escena {
+  --escena-y: clamp(24px, 5svh, 64px);
+  /* alto útil del escenario en desktop; por debajo de 36rem se permite scroll */
+  --escenario: max(calc(100svh - 2 * var(--escena-y)), 36rem);
+
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   align-items: start;
@@ -8,130 +14,36 @@
   max-width: var(--ancho-max);
   min-height: 100svh;
   margin: 0 auto;
-  padding: clamp(32px, 5vw, 64px) var(--margen);
+  padding: var(--escena-y) var(--margen);
 }
 
 .principal {
-  display: grid;
-  gap: clamp(2rem, 4vw, 3.5rem);
-  min-width: 0;
-}
-
-.principal__hoja {
-  display: grid;
-  gap: 1.5rem;
-  min-width: 0;
-  /* deja lugar a la lengüeta de la hoja */
-  padding-top: 2.25rem;
-}
-
-/* ── Hoja: la ficha de papel que contiene la vista ── */
-.hoja {
   position: relative;
-  background: var(--papel);
-  border-top: var(--canto-ancho) solid var(--canto);
-  box-shadow: var(--sombra-hoja);
-}
-
-.hoja__lengueta {
-  position: absolute;
-  bottom: calc(100% + var(--canto-ancho) - 1px);
-  left: 1.5rem;
-  padding: 0.5rem 0.875rem 0.375rem;
-  background: var(--papel);
-  color: var(--secundario);
-  box-shadow: 0 -6px 12px -10px rgb(23 22 19 / 35%);
-}
-
-.hoja__contenido {
   display: grid;
-  gap: 1.75rem;
-  padding: 2.25rem clamp(1rem, 3vw, 2.25rem) 2.25rem;
+  grid-template-areas: 'capa';
+  min-width: 0;
 }
 
-/* ── Cabecera: número grande + metadatos + título ── */
-.cabecera {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: end;
-  gap: 0.25rem 1.5rem;
+/* Mesa y panel comparten la misma celda */
+.principal > * {
+  grid-area: capa;
+  min-width: 0;
 }
 
-.cabecera__numero {
-  grid-row: span 2;
-  font-family: var(--serif);
-  font-size: clamp(4.5rem, 8vw, 7rem);
-  font-weight: 300;
-  line-height: 0.8;
-  letter-spacing: -0.04em;
-  font-variant-numeric: lining-nums;
+.principal .reintentar {
+  justify-self: start;
 }
 
-.cabecera .mono {
-  color: var(--secundario);
+/* Desktop: la celda mide al menos el alto del viewport. La mesa nunca se
+   aprieta (si sus fichas no entran, crece y la página se desplaza); el panel
+   mide exactamente el escenario y desplaza su propio contenido. */
+@media (min-width: 1025px) {
+  .principal {
+    grid-template-rows: minmax(var(--escenario), auto);
+  }
 }
 
-.cabecera h2 {
-  font-family: var(--serif);
-  font-size: clamp(2rem, 4vw, 3.25rem);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
-}
-
-/* ── Lista ── */
-.lista-reservas {
-  display: grid;
-  gap: 0.5rem;
-  padding-top: 1.25rem;
-  border-top: var(--filete);
-}
-
-/* ── Estados ── */
-.estado {
-  display: grid;
-  gap: 0.375rem;
-  padding: 1.5rem 0 0.5rem;
-  border-top: var(--filete);
-}
-
-.estado .mono {
-  color: var(--secundario);
-}
-
-.estado__titulo {
-  font-family: var(--serif);
-  font-size: 1.625rem;
-  line-height: 1.2;
-}
-
-.estado__nota {
-  color: var(--secundario);
-}
-
-/* Cantos de fichas apiladas, estáticos */
-.estado__fichas {
-  display: grid;
-  max-width: 22rem;
-  margin-bottom: 0.75rem;
-}
-
-.estado__fichas span {
-  height: 0.75rem;
-  background: var(--papel-sep);
-  box-shadow: 0 -6px 10px -9px rgb(23 22 19 / 40%);
-}
-
-.estado__fichas span:nth-child(2) {
-  margin: 0 4%;
-  background: var(--papel-2);
-}
-
-.estado__fichas span:nth-child(3) {
-  margin: 0 8%;
-}
-
-/* ── Tablet: una columna ── */
+/* ── Tablet y mobile: una columna; el panel reemplaza a la mesa en el flujo ── */
 @media (max-width: 1024px) {
   .escena {
     grid-template-columns: minmax(0, 1fr);
@@ -140,31 +52,9 @@
   }
 }
 
-/* ── Mobile ── */
 @media (max-width: 760px) {
   .escena {
     padding-top: 1.5rem;
     padding-bottom: 2.5rem;
-  }
-
-  .hoja__lengueta {
-    left: 1rem;
-  }
-
-  .hoja__contenido {
-    gap: 1.25rem;
-    padding: 1.25rem 1rem 1.75rem;
-  }
-
-  .cabecera {
-    gap: 0.25rem 1rem;
-  }
-
-  .cabecera__numero {
-    font-size: 3.5rem;
-  }
-
-  .cabecera h2 {
-    font-size: 1.875rem;
   }
 }

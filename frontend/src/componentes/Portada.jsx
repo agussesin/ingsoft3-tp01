@@ -1,14 +1,15 @@
 import { textoCantidadReservas } from '../reservas'
 import './Portada.css'
 
-function Portada({ totalReservas, onNuevaReserva, onVerReservas }) {
+// totalReservas: null mientras carga; sinDatos: la carga falló (no es un archivo vacío).
+function Portada({ totalReservas, sinDatos, onNuevaReserva, onVerReservas }) {
   return (
     <header className="portada">
       <p className="portada__registro mono">
         Archivo ·{' '}
-        {totalReservas === null
-          ? 'abriendo'
-          : textoCantidadReservas(totalReservas)}
+        {sinDatos && 'sin datos'}
+        {!sinDatos && totalReservas === null && 'abriendo'}
+        {!sinDatos && totalReservas !== null && textoCantidadReservas(totalReservas)}
       </p>
 
       <h1 className="portada__marca">

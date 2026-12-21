@@ -1,0 +1,188 @@
+import { useEffect, useRef } from 'react'
+import {
+  buscarLugar,
+  codigoLugar,
+  dosDigitos,
+  textoCantidadReservas,
+} from '../reservas'
+import EstadoCarga from './EstadoCarga'
+import EstadoVacio from './EstadoVacio'
+import FormularioReserva from './FormularioReserva'
+import ListaReservas from './ListaReservas'
+import Ruta from './Ruta'
+import './Panel.css'
+
+function clavePanel(panel) {
+  return `${panel.modo}:${panel.lugar ?? ''}:${panel.reservaId ?? ''}`
+}
+
+// La ficha extraída: ocupa el lugar del fichero. Hay una sola instancia.
+function Panel({
+  panel,
+  archivo,
+  reservas,
+  cargando,
+  enfocar,
+  formulario,
+  aviso,
+  onFichero,
+  onCategoria,
+  onCambio,
+  onGuardar,
+  onCancelar,
+  onEditar,
+  onEliminar,
+}) {
+  const raiz = useRef(null)
+  const clave = clavePanel(panel)
+
+  // Al abrir o cambiar de vista: el formulario enfoca su primer campo; el
+  // resto, su título. focus() además trae el panel a la vista en mobile.
+  useEffect(() => {
+    if (!enfocar) {
+      return
+    }
+
+    const destino = raiz.current?.querySelector('input[name="nombreCliente"]')
+      ?? raiz.current?.querySelector('#panel-titulo')
+
+    // En una columna, el panel arranca desde su borde superior (ruta y título
+    // visibles), sin desplazamiento animado.
+    if (window.matchMedia('(max-width: 1024px)').matches) {
+      raiz.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+      destino?.focus({ preventScroll: true })
+      return
+    }
+
+    destino?.focus()
+  }, [clave, enfocar])
+
+  let lengueta
+  let numero
+  let meta
+  let titulo
+  let ruta
+  let contenido
+
+  if (panel.modo === 'lugar') {
+    const encontrado = buscarLugar(archivo, panel.lugar)
+
+    if (!encontrado) {
+      lengueta = 'Ficha'
+      numero = '—'
+      meta = 'Abriendo la ficha'
+      titulo = 'Buscando el lugar'
+      ruta = <Ruta actual="Ficha" onFichero={onFichero} />
+      contenido = <EstadoCarga />
+    } else {
+      const { categoria, lugar } = encontrado
+      const posicion = categoria.lugares.indexOf(lugar)
+      const codigo = codigoLugar(categoria.codigo, posicion)
+
+      lengueta = `${dosDigitos(posicion + 1)} · ${codigo}`
+      numero = dosDigitos(posicion + 1)
+      meta = `${codigo} · ${categoria.nombre} · ${textoCantidadReservas(lugar.reservas.length)}`
+      titulo = lugar.nombre
+      ruta = (
+        <Ruta
+          categoria={categoria}
+          actual={lugar.nombre}
+          onFichero={onFichero}
+          onCategoria={onCategoria}
+        />
+      )
+      contenido = lugar.reservas.length > 0 ? (
+        <ListaReservas
+          reservas={lugar.reservas}
+          lugarOculto
+          onEditar={onEditar}
+          onEliminar={onEliminar}
+        />
+      ) : (
+        <EstadoVacio titulo="Esta ficha todavía no tiene reservas." />
+      )
+    }
+  }
+
+  if (panel.modo === 'todas') {
+    lengueta = 'Archivo completo'
+    numero = cargando ? '—' : dosDigitos(reservas.length)
+    meta = cargando
+      ? 'Archivo completo · abriendo'
+      : `Archivo completo · ${textoCantidadReservas(reservas.length)}`
+    titulo = 'Próximas reservas'
+    ruta = <Ruta actual="Todas las reservas" onFichero={onFichero} />
+
+    if (cargando) {
+      contenido = <EstadoCarga />
+    } else if (reservas.length === 0) {
+      contenido = <EstadoVacio titulo="El fichero todavía está vacío." />
+    } else {
+      contenido = (
+        <ListaReservas
+          reservas={reservas}
+          onEditar={onEditar}
+          onEliminar={onEliminar}
+        />
+      )
+    }
+  }
+
+  if (panel.modo === 'form') {
+    const editando = panel.reservaId !== null
+
+    lengueta = editando ? 'En edición' : 'Ficha en blanco'
+    numero = '—'
+    meta = `${editando ? 'En edición' : 'En blanco'} · Archivo de reservas`
+    titulo = editando ? 'Editar reserva' : 'Crear reserva'
+    ruta = (
+      <Ruta
+        actual={editando ? 'Editar ficha' : 'Ficha nueva'}
+        onFichero={onFichero}
+      />
+    )
+    contenido = (
+      <FormularioReserva
+        formulario={formulario}
+        aviso={aviso}
+        onCambio={onCambio}
+        onGuardar={onGuardar}
+        onCancelar={onCancelar}
+      />
+    )
+  }
+
+  return (
+    <section
+      ref={raiz}
+      className="panel"
+      aria-labelledby="panel-titulo"
+    >
+      <span className="panel__lengueta mono" aria-hidden="true">
+        {lengueta}
+      </span>
+
+      <div className="panel__hoja">
+        <div className="panel__contenido">
+          {ruta}
+
+          <header className="cabecera">
+            <span className="cabecera__numero" aria-hidden="true">
+              {numero}
+            </span>
+            <p className="mono">{meta}</p>
+            <h2 id="panel-titulo" tabIndex={-1}>
+              {titulo}
+            </h2>
+          </header>
+
+          {panel.modo !== 'form' && aviso}
+
+          {contenido}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export default Panel

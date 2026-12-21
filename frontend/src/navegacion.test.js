@@ -5,7 +5,9 @@ import {
   estadoAHash,
   hashAEstado,
   navegar,
+  resolverNavegacion,
 } from './navegacion'
+import { construirArchivo } from './reservas'
 
 const enLugar = {
   categoria: 'restaurantes',
@@ -168,5 +170,53 @@ describe('estado en el hash', () => {
     escribirHash(enLugar, historia, { hash: '#/lugar/bar-las-tipas', pathname: '/', search: '' })
 
     expect(historia.replaceState).not.toHaveBeenCalled()
+  })
+})
+
+describe('navegación contra los datos', () => {
+  const reserva = (lugar) => ({ id: 1, nombreCliente: 'A', lugar, fechaHora: '2027-01-08T21:00:00Z', cantidadPersonas: 2 })
+  const conDesconocido = construirArchivo([reserva('Lugar E2E')])
+  const sinDesconocido = construirArchivo([])
+  const enDesconocido = { categoria: 'sin-clasificar', panel: { modo: 'lugar', lugar: 'lugar-e2e' } }
+
+  it('no cambia nada mientras se cargan los datos', () => {
+    expect(resolverNavegacion(enDesconocido, sinDesconocido, true)).toBe(enDesconocido)
+  })
+
+  it('conserva un estado que existe', () => {
+    expect(resolverNavegacion(enDesconocido, conDesconocido, false)).toBe(enDesconocido)
+    expect(resolverNavegacion(enLugar, sinDesconocido, false)).toBe(enLugar)
+  })
+
+  it('cierra un lugar y una categoría que ya no existen', () => {
+    expect(resolverNavegacion(enDesconocido, sinDesconocido, false)).toEqual(ESTADO_INICIAL)
+  })
+
+  it('cierra un lugar desconocido pero conserva su categoría si sigue existiendo', () => {
+    const otro = { categoria: 'sin-clasificar', panel: { modo: 'lugar', lugar: 'no-existe' } }
+
+    expect(resolverNavegacion(otro, conDesconocido, false))
+      .toEqual({ categoria: 'sin-clasificar', panel: null })
+  })
+
+  it('resuelve la vista previa de un formulario', () => {
+    const editando = navegar(enDesconocido, { tipo: 'editar', reservaId: 1 })
+
+    expect(resolverNavegacion(editando, sinDesconocido, false)).toEqual({
+      categoria: null,
+      panel: { modo: 'form', reservaId: 1, previo: null },
+    })
+  })
+
+  it('conserva el mismo formulario si su vista previa existe', () => {
+    const editando = navegar(enDesconocido, { tipo: 'editar', reservaId: 1 })
+
+    expect(resolverNavegacion(editando, conDesconocido, false)).toBe(editando)
+  })
+
+  it('conserva todas las reservas', () => {
+    const todas = { categoria: null, panel: { modo: 'todas' } }
+
+    expect(resolverNavegacion(todas, sinDesconocido, false)).toBe(todas)
   })
 })

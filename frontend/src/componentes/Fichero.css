@@ -6,6 +6,9 @@
   position: relative;
   z-index: 1;
   height: calc(var(--w) * 0.6);
+  /* la cara frontal (translateZ) se proyecta por debajo de la caja: se le
+     reserva espacio para que no quede cortada contra el borde del viewport */
+  margin-bottom: calc(var(--w) * 0.16);
   perspective: 1800px;
   perspective-origin: 50% -20%;
 }
@@ -177,6 +180,7 @@
 @media (max-width: 760px), (prefers-reduced-motion: reduce) {
   .fichero {
     height: auto;
+    margin-bottom: 0;
     perspective: none;
   }
 

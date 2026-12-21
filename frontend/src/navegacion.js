@@ -9,7 +9,7 @@
 // }
 
 import { CATEGORIAS, SIN_CLASIFICAR } from './catalogo'
-import { categoriaDeLugar } from './reservas'
+import { buscarLugar, categoriaDeLugar } from './reservas'
 
 export const ESTADO_INICIAL = { categoria: null, panel: null }
 
@@ -151,13 +151,11 @@ export function hashAEstado(hash) {
 }
 
 // Reemplaza la entrada actual del historial: no agrega niveles al botón Atrás.
-export function escribirHash(
-  estado,
+export function reemplazarHash(
+  hash,
   historia = window.history,
   ubicacion = window.location,
 ) {
-  const hash = estadoAHash(estado)
-
   if (hash === ubicacion.hash) {
     return
   }
@@ -167,4 +165,47 @@ export function escribirHash(
     '',
     hash || `${ubicacion.pathname}${ubicacion.search}`,
   )
+}
+
+export function escribirHash(
+  estado,
+  historia = window.history,
+  ubicacion = window.location,
+) {
+  reemplazarHash(estadoAHash(estado), historia, ubicacion)
+}
+
+// ── Estado contra los datos reales ──
+// Con los datos cargados, una vista que ya no existe (por ejemplo, un lugar
+// sin clasificar cuya última reserva se borró) vuelve al nivel que sí existe.
+
+function resolverPanel(panel, archivo) {
+  if (panel?.modo === 'lugar' && !buscarLugar(archivo, panel.lugar)) {
+    return null
+  }
+
+  if (panel?.modo === 'form') {
+    const previo = resolverPanel(panel.previo, archivo)
+
+    return previo === panel.previo ? panel : { ...panel, previo }
+  }
+
+  return panel
+}
+
+export function resolverNavegacion(estado, archivo, cargando) {
+  if (cargando) {
+    return estado
+  }
+
+  const categoria = archivo.some((c) => c.id === estado.categoria)
+    ? estado.categoria
+    : null
+  const panel = resolverPanel(estado.panel, archivo)
+
+  if (categoria === estado.categoria && panel === estado.panel) {
+    return estado
+  }
+
+  return { categoria, panel }
 }

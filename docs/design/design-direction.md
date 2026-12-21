@@ -115,16 +115,40 @@ Se cargan solo los pesos y estilos usados, con `font-display: swap`.
 
 ## 5. Estructura y navegación
 
-- Sin router. Hay un reducer de navegación con tres niveles: fichero (categoría) → lugar o "todas" →
-  formulario (que recuerda su vista previa para Cancelar).
-- **Persistencia en el hash** (`#/lugar/<clave>`, `#/todas`) con `history.replaceState`: una
-  recarga restaura la vista. **No** se navega por niveles con el botón Atrás (por ahora).
-- **Después de guardar** se abre el panel del lugar de la reserva guardada.
-- **Esc** vuelve un nivel (panel → categoría → fichero cerrado), **salvo** en el formulario con el
-  foco dentro de un campo, para no perder lo cargado.
-- **Breadcrumb:** `← Fichero / Categoría / Lugar`, con `aria-current`.
-- **Mobile:** el panel va **dentro del flujo** (reemplaza a la mesa mientras está abierto), nunca
-  como overlay de pantalla completa: `Nueva reserva` y `Ver reservas` siguen accesibles.
+- Sin router. Hay un reducer de navegación (`src/navegacion.js`) con tres niveles: fichero
+  (categoría) → lugar o "todas" → formulario (que recuerda su vista previa para Cancelar).
+  Con los datos cargados, una vista que ya no existe (por ejemplo, un lugar sin clasificar cuya
+  última reserva se borró) vuelve al nivel que sí existe.
+- **Escenario de una sola celda.** A la derecha de la portada hay una sola celda con dos capas:
+  la mesa (fichero + fichas de lugar) y el panel (lugar, archivo completo o formulario).
+  **Nunca se muestran juntas:** con un panel abierto, la mesa queda oculta e `inert`.
+- **Desktop (>1024 px): el panel ocupa el lugar del fichero dentro del viewport.** `Nueva reserva`,
+  `Ver reservas` y la apertura de un lugar muestran el resultado de inmediato, **sin scroll
+  manual**: el panel mide el alto útil del viewport y desplaza su propio contenido. SITIO
+  permanece fijo a la izquierda (`position: sticky`). La mesa entra entera desde 1280×720; en
+  alturas menores (por debajo de unos 700 px), con una categoría abierta, la página puede bajar un
+  poco antes que superponer las fichas a las pestañas.
+- **Tablet y mobile (≤1024 px):** el panel va **dentro del flujo** y reemplaza a la mesa mientras
+  está abierto, nunca como overlay de pantalla completa: `Nueva reserva` y `Ver reservas` siguen
+  accesibles arriba. Al abrirse, la página se posiciona en el borde superior del panel.
+- **Foco:** al abrir el formulario, el foco va al primer campo (`Reserva a nombre de`); en los
+  demás paneles, al título (`h2`). Al volver al fichero, el foco regresa al elemento que abrió el
+  panel (la ficha de lugar, `Nueva reserva` o `Ver reservas`) o, si ya no existe, a la pestaña de
+  la categoría.
+- **Volver:** el breadcrumb `← Fichero / Categoría / Lugar` (con `aria-current`), `Cancelar` en el
+  formulario (vuelve a la vista previa) y **Esc**, que vuelve un nivel (formulario → vista previa,
+  panel → categoría, categoría → fichero cerrado), **salvo** con el foco en un campo, para no
+  perder lo cargado.
+- **Próximas reservas** (archivo completo y panel de lugar) se ordena por fecha, de la más
+  cercana a la más lejana.
+- **Persistencia en el hash** (`#/lugar/<clave>`, `#/todas`, `#/categoria/<id>`) con
+  `history.replaceState`: una recarga restaura la vista; un hash inválido abre el fichero cerrado.
+  **No** se navega por niveles con el botón Atrás (por ahora).
+- **Después de guardar** se recargan los datos y se abre el panel del lugar de la reserva
+  guardada.
+- **Transición:** en esta etapa el cambio entre mesa y panel es inmediato. La retirada del fichero
+  y la extracción de la ficha quedan para la etapa 5b (ver `motion-library.md`); con
+  `prefers-reduced-motion` seguirá siendo inmediato.
 
 ## 6. Categorías y lugares
 
@@ -162,7 +186,11 @@ se va a archivar la reserva. La API sigue recibiendo solo
 
 ## 8. Responsive
 
-- **Desktop (>1024 px):** portada y mesa en grilla 5/7; fichero en perspectiva `rotateX(-13deg) rotateY(-17deg)`.
+- **Desktop (>1024 px):** portada y escenario en grilla 5/7; fichero en perspectiva
+  `rotateX(-13deg) rotateY(-17deg)`, con ancho `clamp(360px, min(36vw, 46svh), 520px)` para que
+  la mesa entre en el alto del viewport. Por debajo de 360 px de ancho, el nombre de la primera
+  pestaña quedaría tapado por la de adelante. Por debajo de 820 px de alto, las fichas de lugar
+  usan una variante compacta.
 - **Tablet (761–1024 px):** una columna, con la portada arriba y la mesa centrada.
 - **Mobile (≤760 px):** pila plana con `rotateX(8deg)` fija, sin caras laterales ni hojas
   decorativas; pestañas de al menos 44 px; fichas de lugar en una columna.

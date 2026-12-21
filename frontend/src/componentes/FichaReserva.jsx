@@ -6,7 +6,9 @@ import {
 } from '../reservas'
 import './FichaReserva.css'
 
-function FichaReserva({ reserva, numero, onEditar, onEliminar }) {
+// Dentro del panel de un lugar, el lugar se repite en la cabecera: el h3 queda
+// solo para lectores de pantalla (sigue siendo el heading del article).
+function FichaReserva({ reserva, numero, lugarOculto, onEditar, onEliminar }) {
   const hora = horaCorta(reserva.fechaHora)
 
   return (
@@ -16,7 +18,9 @@ function FichaReserva({ reserva, numero, onEditar, onEliminar }) {
         <strong aria-hidden="true">{hora}</strong>
       </div>
 
-      <h3 className="ficha-reserva__lugar">{reserva.lugar}</h3>
+      <h3 className={lugarOculto ? 'sr-only' : 'ficha-reserva__lugar'}>
+        {reserva.lugar}
+      </h3>
 
       <dl className="ficha-reserva__datos">
         <div>

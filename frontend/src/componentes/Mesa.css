@@ -1,6 +1,6 @@
 .mesa {
-  /* Geometría del fichero 3D */
-  --w: clamp(380px, min(40vw, 60svh), 560px);
+  /* Geometría del fichero 3D: escala con el ancho y con el alto disponible */
+  --w: clamp(360px, min(36vw, 46svh), 520px);
   --h: calc(var(--w) * 0.34);
   --d: calc(var(--w) * 0.74);
   --t: 12px;
@@ -10,17 +10,46 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding-top: 0.5rem;
 }
 
-/* El despliegue se ve sobre el fichero, aunque en el DOM vaya después */
+/* Visualmente: aviso arriba, después las fichas y abajo el fichero */
+.mesa__aviso {
+  order: -2;
+  position: relative;
+  z-index: 4;
+}
+
 .mesa .despliegue {
   order: -1;
 }
 
+/* Con un panel abierto: desktop conserva la celda (la etapa 5b animará la
+   retirada); en una columna la mesa sale del flujo y el panel toma su lugar. */
+.mesa--oculta {
+  visibility: hidden;
+}
+
+@media (min-width: 1025px) {
+  .mesa {
+    justify-content: flex-end;
+  }
+
+  /* fuera del flujo: no estira la celda que ocupa el panel */
+  .mesa--oculta {
+    position: absolute;
+    inset: 0;
+  }
+}
+
+@media (max-width: 1024px) {
+  .mesa--oculta {
+    display: none;
+  }
+}
+
 @media (max-width: 760px), (prefers-reduced-motion: reduce) {
   .mesa {
-    padding-top: 0;
+    justify-content: flex-start;
   }
 
   .mesa .despliegue {
