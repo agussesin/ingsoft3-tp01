@@ -73,6 +73,12 @@ function App() {
   const origen = useRef(null)
   // Tras borrar, el foco pasa al título cuando llegan los datos nuevos.
   const enfocarTituloAlRecargar = useRef(false)
+  // Tras "Reintentar" (que desaparece), el foco no debe quedar en body.
+  const enfocarTrasReintento = useRef(false)
+  // Con un backend lento, un segundo envío o borrado no debe repetir la
+  // operación (creaba reservas duplicadas o un falso error 404).
+  const guardando = useRef(false)
+  const borrando = useRef(new Set())
   const principal = useRef(null)
   const coreografia = useCoreografia(principal, vista)
 
@@ -194,6 +200,20 @@ function App() {
     document.getElementById('panel-titulo')?.focus()
   }, [reservas])
 
+  // "Reintentar" se desmonta en el mismo commit que limpia el error: el foco
+  // pasa al título del panel abierto o a la pestaña de la mesa.
+  useLayoutEffect(() => {
+    if (!enfocarTrasReintento.current || errorDeCarga) {
+      return
+    }
+
+    enfocarTrasReintento.current = false
+    const destino = document.getElementById('panel-titulo')
+      ?? document.querySelector('.pestana--activa')
+      ?? document.querySelector('.pestana')
+    destino?.focus({ preventScroll: focoSinDesplazar() })
+  }, [errorDeCarga])
+
   function actualizarCampo(evento) {
     const { name, value } = evento.target
 
@@ -241,6 +261,10 @@ function App() {
   async function guardarReserva(evento) {
     evento.preventDefault()
 
+    if (guardando.current) {
+      return
+    }
+
     if (!esFechaFutura(formulario.fechaHora)) {
       setError('La fecha de la reserva debe ser futura.')
       return
@@ -249,6 +273,7 @@ function App() {
     const datos = normalizarReserva(formulario)
 
     try {
+      guardando.current = true
       setError('')
 
       await guardarReservaEnApi(datos, reservaEditada)
@@ -264,10 +289,16 @@ function App() {
       })
     } catch (problema) {
       setError(problema.message)
+    } finally {
+      guardando.current = false
     }
   }
 
   async function eliminarReserva(id) {
+    if (borrando.current.has(id)) {
+      return
+    }
+
     const confirmar = window.confirm(
       '¿Querés eliminar esta reserva?',
     )
@@ -277,6 +308,7 @@ function App() {
     }
 
     try {
+      borrando.current.add(id)
       setError('')
 
       await eliminarReservaEnApi(id)
@@ -288,10 +320,13 @@ function App() {
     } catch (problema) {
       enfocarTituloAlRecargar.current = false
       setError(problema.message)
+    } finally {
+      borrando.current.delete(id)
     }
   }
 
   function reintentarCarga() {
+    enfocarTrasReintento.current = true
     setCargando(true)
     setError('')
     setErrorDeCarga(false)
@@ -329,6 +364,7 @@ function App() {
           archivo={archivo}
           categoriaActiva={vista.categoria}
           cargando={cargando}
+          sinDatos={errorDeCarga}
           oculta={panel !== null}
           aviso={panel ? null : aviso}
           onAlternarCategoria={(id) => ir({ tipo: 'abrirCategoria', categoria: id })}
@@ -344,6 +380,7 @@ function App() {
             archivo={archivo}
             reservas={reservas}
             cargando={cargando}
+            sinDatos={errorDeCarga}
             enfocar={interactuo}
             formulario={formulario}
             filtroLugares={filtroLugares}

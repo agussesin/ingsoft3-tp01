@@ -60,6 +60,12 @@
   outline: none;
 }
 
+/* iOS Safari centra el valor de fecha y hora con su hoja de estilos nativa:
+   se alinea a la izquierda, como el resto de los campos. */
+.campo input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 .formulario__lugar {
   display: grid;
   gap: 0.5rem;

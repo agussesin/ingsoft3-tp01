@@ -4,7 +4,7 @@ import './Despliegue.css'
 
 // Lugares de la categoría abierta. El contenedor existe siempre porque las
 // pestañas lo referencian con aria-controls.
-function Despliegue({ id, categoria, cargando, onAbrirLugar }) {
+function Despliegue({ id, categoria, cargando, sinDatos, onAbrirLugar }) {
   let contenido
 
   if (categoria) {
@@ -20,6 +20,7 @@ function Despliegue({ id, categoria, cargando, onAbrirLugar }) {
               categoria={categoria}
               posicion={posicion}
               cargando={cargando}
+              sinDatos={sinDatos}
               onAbrir={onAbrirLugar}
             />
           ))}

@@ -20,6 +20,7 @@ function Panel({
   archivo,
   reservas,
   cargando,
+  sinDatos,
   enfocar,
   formulario,
   filtroLugares,
@@ -85,7 +86,7 @@ function Panel({
 
       lengueta = `${dosDigitos(posicion + 1)} · ${codigo}`
       numero = dosDigitos(posicion + 1)
-      meta = `${codigo} · ${categoria.nombre} · ${textoCantidadReservas(lugar.reservas.length)}`
+      meta = `${codigo} · ${categoria.nombre} · ${sinDatos ? 'sin datos' : textoCantidadReservas(lugar.reservas.length)}`
       titulo = lugar.nombre
       ruta = (
         <Ruta
@@ -95,32 +96,40 @@ function Panel({
           onCategoria={onCategoria}
         />
       )
-      contenido = lugar.reservas.length > 0 ? (
-        <ListaReservas
-          reservas={lugar.reservas}
-          lugarOculto
-          onEditar={onEditar}
-          onEliminar={onEliminar}
-        />
-      ) : (
-        <EstadoVacio titulo="Esta ficha todavía no tiene reservas." />
-      )
+      // Si la carga falló, el aviso (arriba) lo explica: no se afirma que
+      // la ficha esté vacía.
+      if (lugar.reservas.length > 0) {
+        contenido = (
+          <ListaReservas
+            reservas={lugar.reservas}
+            lugarOculto
+            onEditar={onEditar}
+            onEliminar={onEliminar}
+          />
+        )
+      } else if (!sinDatos) {
+        contenido = <EstadoVacio titulo="Esta ficha todavía no tiene reservas." />
+      }
     }
   }
 
   if (panel.modo === 'todas') {
     lengueta = 'Archivo completo'
-    numero = cargando ? '—' : dosDigitos(reservas.length)
-    meta = cargando
-      ? 'Archivo completo · abriendo'
-      : `Archivo completo · ${textoCantidadReservas(reservas.length)}`
+    numero = cargando || sinDatos ? '—' : dosDigitos(reservas.length)
+    if (cargando) {
+      meta = 'Archivo completo · abriendo'
+    } else if (sinDatos) {
+      meta = 'Archivo completo · sin datos'
+    } else {
+      meta = `Archivo completo · ${textoCantidadReservas(reservas.length)}`
+    }
     titulo = 'Próximas reservas'
     ruta = <Ruta actual="Todas las reservas" onFichero={onFichero} />
 
     if (cargando) {
       contenido = <EstadoCarga />
     } else if (reservas.length === 0) {
-      contenido = <EstadoVacio titulo="El fichero todavía está vacío." />
+      contenido = sinDatos ? null : <EstadoVacio titulo="El fichero todavía está vacío." />
     } else {
       contenido = (
         <ListaReservas

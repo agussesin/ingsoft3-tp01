@@ -15,12 +15,13 @@ const POSES = [
 
 // Botón que abre el panel del lugar. En el DOM el nombre va primero para que
 // el nombre accesible empiece por el lugar; la grilla reordena lo visual.
-function FichaLugar({ lugar, categoria, posicion, cargando, onAbrir }) {
+// Mientras carga o si la carga falló, la ficha no afirma cuántas reservas tiene.
+function FichaLugar({ lugar, categoria, posicion, cargando, sinDatos, onAbrir }) {
   const [dx, dy, giro] = POSES[posicion % POSES.length]
   const cantidad = lugar.reservas.length
 
   let estado = 'Sin reservas'
-  if (cargando) {
+  if (cargando || sinDatos) {
     estado = '—'
   } else if (cantidad > 0) {
     estado = 'Activa'
@@ -48,7 +49,9 @@ function FichaLugar({ lugar, categoria, posicion, cargando, onAbrir }) {
         <span className="ficha-lugar__pie mono">
           <span>{categoria.nombre}</span>
           <span>
-            {cargando ? 'Abriendo…' : textoCantidadReservas(cantidad)}
+            {cargando && 'Abriendo…'}
+            {!cargando && sinDatos && 'Sin datos'}
+            {!cargando && !sinDatos && textoCantidadReservas(cantidad)}
           </span>
         </span>
       </button>

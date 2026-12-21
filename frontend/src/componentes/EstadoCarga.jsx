@@ -16,7 +16,7 @@ function EstadoCarga() {
   }, [])
 
   return (
-    <div className="estado estado--carga">
+    <div className="estado estado--carga" role="status">
       <div className="estado__fichas" aria-hidden="true">
         <span />
         <span />

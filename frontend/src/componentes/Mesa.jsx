@@ -12,6 +12,7 @@ function Mesa({
   archivo,
   categoriaActiva,
   cargando,
+  sinDatos,
   oculta,
   aviso,
   onAlternarCategoria,
@@ -42,6 +43,7 @@ function Mesa({
         id={ID_DESPLIEGUE}
         categoria={categoria}
         cargando={cargando}
+        sinDatos={sinDatos}
         onAbrirLugar={onAbrirLugar}
       />
     </section>
