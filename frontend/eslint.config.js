@@ -5,7 +5,12 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores([
+    'coverage/**',
+    'playwright-report/**',
+    'test-results/**',
+    'dist/**',
+  ]),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
@@ -16,6 +21,13 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+  },
+  {
+    // Playwright corre en Node y lee variables de entorno.
+    files: ['e2e/**', 'playwright.config.js'],
+    languageOptions: {
+      globals: { process: 'readonly' },
     },
   },
 ])
