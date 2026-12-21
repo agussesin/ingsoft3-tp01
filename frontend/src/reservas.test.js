@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import {
+  buscarLugar,
+  categoriaDeLugar,
+  claveLugar,
+  codigoLugar,
+  construirArchivo,
+  dosDigitos,
   esFechaFutura,
+  fechaCorta,
   fechaParaInput,
+  horaCorta,
+  normalizarLugar,
   normalizarReserva,
+  ordenarPorFecha,
+  textoCantidadReservas,
   textoPersonas,
 } from './reservas'
 
@@ -54,5 +65,138 @@ describe('lógica de reservas', () => {
     const resultado = esFechaFutura('fecha-invalida', ahora)
 
     expect(resultado).toBe(false)
+  })
+})
+describe('lugares y categorías', () => {
+  const catalogo = [
+    { id: 'restaurantes', nombre: 'Restaurantes', codigo: 'RST', lugares: ['Almacén Rivera', 'Bar Las Tipas'] },
+    { id: 'bienestar', nombre: 'Bienestar', codigo: 'BIE', lugares: ['Sauna Pinar'] },
+  ]
+
+  function reserva(id, lugar, fechaHora = '2027-01-08T21:00:00Z') {
+    return { id, nombreCliente: `Cliente ${id}`, lugar, fechaHora, cantidadPersonas: 2 }
+  }
+
+  it('normaliza mayúsculas, tildes y espacios', () => {
+    expect(normalizarLugar('  Almacén   RIVERA ')).toBe('almacen rivera')
+    expect(normalizarLugar('Güemes')).toBe('guemes')
+    expect(normalizarLugar(null)).toBe('')
+  })
+
+  it('genera una clave estable e idempotente', () => {
+    expect(claveLugar('Almacén Rivera')).toBe('almacen-rivera')
+    expect(claveLugar('  bar / las tipas! ')).toBe('bar-las-tipas')
+    expect(claveLugar(claveLugar('Almacén Rivera'))).toBe('almacen-rivera')
+  })
+
+  it('usa el texto normalizado como clave si no quedan letras latinas', () => {
+    expect(claveLugar('  東京  ')).toBe('東京')
+    expect(claveLugar(claveLugar('東京'))).toBe('東京')
+  })
+
+  it('deriva la categoría desde el catálogo', () => {
+    expect(categoriaDeLugar('almacen rivera', catalogo)).toBe('restaurantes')
+    expect(categoriaDeLugar('SAUNA PINAR', catalogo)).toBe('bienestar')
+    expect(categoriaDeLugar('sauna-pinar', catalogo)).toBe('bienestar')
+  })
+
+  it('manda los lugares desconocidos a Sin clasificar, sin palabras clave', () => {
+    expect(categoriaDeLugar('Lugar E2E', catalogo)).toBe('sin-clasificar')
+    expect(categoriaDeLugar('Bar Nuevo', catalogo)).toBe('sin-clasificar')
+  })
+
+  it('usa el catálogo real por defecto', () => {
+    expect(categoriaDeLugar('Teatro del Pasaje')).toBe('cultura')
+    expect(categoriaDeLugar('Lugar E2E')).toBe('sin-clasificar')
+  })
+
+  it('ordena por fecha sin modificar el original y deja fechas inválidas al final', () => {
+    const original = [
+      reserva(1, 'x', '2027-01-10T10:00:00Z'),
+      reserva(2, 'x', 'no-es-fecha'),
+      reserva(3, 'x', '2027-01-05T10:00:00Z'),
+    ]
+
+    expect(ordenarPorFecha(original).map((r) => r.id)).toEqual([3, 1, 2])
+    expect(original.map((r) => r.id)).toEqual([1, 2, 3])
+  })
+
+  it('arma el archivo con los lugares del catálogo aunque no tengan reservas', () => {
+    const archivo = construirArchivo([], catalogo)
+
+    expect(archivo.map((c) => c.id)).toEqual(['restaurantes', 'bienestar'])
+    expect(archivo[0].lugares.map((l) => l.nombre)).toEqual(['Almacén Rivera', 'Bar Las Tipas'])
+    expect(archivo[0].lugares[0]).toMatchObject({ clave: 'almacen-rivera', categoria: 'restaurantes', reservas: [] })
+  })
+
+  it('agrupa variantes de escritura en el lugar canónico y ordena sus reservas', () => {
+    const archivo = construirArchivo([
+      reserva(1, 'almacen rivera', '2027-01-15T20:00:00Z'),
+      reserva(2, 'Almacén Rivera', '2027-01-08T20:00:00Z'),
+    ], catalogo)
+
+    const almacen = archivo[0].lugares[0]
+
+    expect(almacen.nombre).toBe('Almacén Rivera')
+    expect(almacen.reservas.map((r) => r.id)).toEqual([2, 1])
+    expect(almacen.reservas[1].lugar).toBe('almacen rivera')
+  })
+
+  it('agrega Sin clasificar solo si hay lugares desconocidos, en orden alfabético', () => {
+    const archivo = construirArchivo([
+      reserva(1, 'Lugar E2E'),
+      reserva(2, '  Zapatería del Puerto '),
+      reserva(3, 'lugar e2e'),
+      reserva(4, 'Bar Las Tipas'),
+    ], catalogo)
+
+    const sinClasificar = archivo.at(-1)
+
+    expect(archivo).toHaveLength(3)
+    expect(sinClasificar).toMatchObject({ id: 'sin-clasificar', nombre: 'Sin clasificar', codigo: 'SCL' })
+    expect(sinClasificar.lugares.map((l) => l.nombre)).toEqual(['Lugar E2E', 'Zapatería del Puerto'])
+    expect(sinClasificar.lugares[0].reservas.map((r) => r.id)).toEqual([1, 3])
+    expect(archivo[0].lugares[1].reservas.map((r) => r.id)).toEqual([4])
+  })
+
+  it('usa el catálogo real por defecto al armar el archivo', () => {
+    const archivo = construirArchivo([])
+
+    expect(archivo.map((c) => c.id)).toEqual(['restaurantes', 'coworking', 'cultura', 'bienestar'])
+  })
+
+  it('busca un lugar por clave en el archivo', () => {
+    const archivo = construirArchivo([reserva(1, 'Lugar E2E')], catalogo)
+
+    expect(buscarLugar(archivo, 'sauna-pinar').categoria.id).toBe('bienestar')
+    expect(buscarLugar(archivo, 'lugar-e2e').lugar.nombre).toBe('Lugar E2E')
+    expect(buscarLugar(archivo, 'no-existe')).toBeNull()
+  })
+})
+
+describe('formatos de la ficha', () => {
+  it('completa con dos dígitos', () => {
+    expect(dosDigitos(3)).toBe('03')
+    expect(dosDigitos(12)).toBe('12')
+  })
+
+  it('arma el código de un lugar por posición', () => {
+    expect(codigoLugar('RST', 0)).toBe('RST—01')
+    expect(codigoLugar('SCL', 9)).toBe('SCL—10')
+  })
+
+  it.each([
+    [0, '00 reservas'],
+    [1, '01 reserva'],
+    [12, '12 reservas'],
+  ])('cuenta %i reservas', (cantidad, esperado) => {
+    expect(textoCantidadReservas(cantidad)).toBe(esperado)
+  })
+
+  it('formatea hora y fecha cortas en horario local', () => {
+    const fecha = new Date(2027, 0, 8, 9, 5)
+
+    expect(horaCorta(fecha)).toBe('09:05')
+    expect(fechaCorta(fecha)).toBe('vie 08.01')
   })
 })

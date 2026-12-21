@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import './App.css'
-import { cargarReservasDesdeApi } from './api'
+import {
+  cargarReservasDesdeApi,
+  eliminarReservaEnApi,
+  guardarReservaEnApi,
+} from './api'
 
 import {
   esFechaFutura,
@@ -9,7 +13,6 @@ import {
   textoPersonas,
 } from './reservas'
 
-const API_URL = '/api/reservas'
 const FORMULARIO_INICIAL = {
   nombreCliente: '',
   lugar: '',
@@ -81,25 +84,10 @@ function App() {
 
     const datos = normalizarReserva(formulario)
 
-    const estaEditando = reservaEditada !== null
-    const url = estaEditando
-      ? `${API_URL}/${reservaEditada}`
-      : API_URL
-
     try {
       setError('')
 
-      const respuesta = await fetch(url, {
-        method: estaEditando ? 'PUT' : 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(datos),
-      })
-
-      if (!respuesta.ok) {
-        throw new Error('No se pudo guardar la reserva.')
-      }
+      await guardarReservaEnApi(datos, reservaEditada)
 
       setFormulario(FORMULARIO_INICIAL)
       setReservaEditada(null)
@@ -122,13 +110,7 @@ function App() {
     try {
       setError('')
 
-      const respuesta = await fetch(`${API_URL}/${id}`, {
-        method: 'DELETE',
-      })
-
-      if (!respuesta.ok) {
-        throw new Error('No se pudo eliminar la reserva.')
-      }
+      await eliminarReservaEnApi(id)
 
       await cargarReservas()
     } catch (problema) {
