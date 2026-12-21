@@ -67,6 +67,8 @@ function App() {
 
   // Elemento que abrió el panel: recibe el foco al volver al fichero.
   const origen = useRef(null)
+  // Tras borrar, el foco pasa al título cuando llegan los datos nuevos.
+  const enfocarTituloAlRecargar = useRef(false)
   const principal = useRef(null)
   const coreografia = useCoreografia(principal, vista)
 
@@ -106,9 +108,11 @@ function App() {
       setError('')
       setErrorDeCarga(false)
       setReservas(datos)
+      return true
     } catch (problema) {
       setError(problema.message)
       setErrorDeCarga(true)
+      return false
     } finally {
       setCargando(false)
     }
@@ -155,8 +159,9 @@ function App() {
   }, [])
 
   // Al cerrar el panel, el foco vuelve a quien lo abrió o a una pestaña.
+  // Layout effect: el foco se mueve antes de pintar (nunca queda en body).
   const habiaPanel = useRef(panel !== null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const hayPanel = panel !== null
 
     if (habiaPanel.current && !hayPanel) {
@@ -171,6 +176,19 @@ function App() {
 
     habiaPanel.current = hayPanel
   }, [panel])
+
+  // El botón Eliminar desaparece con la reserva: en el mismo commit, antes de
+  // pintar, el foco pasa al título del panel. Si el panel ya no existe (se
+  // borró la última reserva de un lugar fuera del catálogo), el efecto de
+  // cierre devuelve el foco a su origen.
+  useLayoutEffect(() => {
+    if (!enfocarTituloAlRecargar.current) {
+      return
+    }
+
+    enfocarTituloAlRecargar.current = false
+    document.getElementById('panel-titulo')?.focus()
+  }, [reservas])
 
   function actualizarCampo(evento) {
     const { name, value } = evento.target
@@ -246,12 +264,12 @@ function App() {
 
       await eliminarReservaEnApi(id)
 
-      await cargarReservas()
-      // El botón borrado ya no existe: el foco pasa al título del panel.
-      requestAnimationFrame(() => {
-        document.getElementById('panel-titulo')?.focus()
-      })
+      enfocarTituloAlRecargar.current = true
+      if (!(await cargarReservas())) {
+        enfocarTituloAlRecargar.current = false
+      }
     } catch (problema) {
+      enfocarTituloAlRecargar.current = false
       setError(problema.message)
     }
   }

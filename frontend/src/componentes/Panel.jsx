@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { clavePanel } from '../movimiento'
 import { focoSinDesplazar } from '../useCoreografia'
 import {
@@ -35,8 +35,9 @@ function Panel({
   const clave = clavePanel(panel)
 
   // Al abrir o cambiar de vista: el formulario enfoca su primer campo; el
-  // resto, su título. focus() además trae el panel a la vista en mobile.
-  useEffect(() => {
+  // resto, su título. Layout effect: el foco se mueve en el mismo commit que
+  // desmonta al elemento enfocado (p. ej. Guardar reserva), antes de pintar.
+  useLayoutEffect(() => {
     if (!enfocar) {
       return
     }
