@@ -6,6 +6,7 @@
 .formulario__campos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 1.5rem;
 }
 
@@ -59,6 +60,24 @@
   outline: none;
 }
 
+.formulario__lugar {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.formulario__archivo {
+  margin: 0;
+  color: var(--secundario);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+}
+
+.formulario__archivo strong {
+  color: var(--tinta);
+  font-weight: 600;
+}
+
 .formulario__acciones {
   display: flex;
   flex-wrap: wrap;
@@ -73,5 +92,70 @@
 
   .campo input {
     font-size: 1.25rem;
+  }
+}
+
+/* Desktop bajo (≤820 px de alto): el formulario y sus sugerencias entran en
+   la hoja sin desplazarla. Solo se ajustan espacios, nunca los campos. */
+@media (min-width: 1025px) and (max-height: 820px) {
+  .panel:has(.formulario) .panel__contenido {
+    gap: 1rem;
+    padding-top: 0.75rem;
+    padding-bottom: 1.25rem;
+  }
+
+  .panel:has(.formulario) .cabecera h2,
+  .panel:has(.formulario) .cabecera__numero {
+    font-size: 2.25rem;
+  }
+
+  /* Los metadatos repiten la lengüeta ("Ficha en blanco"): se ocultan a la
+     vista pero siguen para lectores de pantalla (la lengüeta es aria-hidden). */
+  .panel:has(.formulario) .cabecera .mono {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .formulario {
+    gap: 1rem;
+  }
+
+  .formulario__campos {
+    gap: 0.75rem 1.5rem;
+  }
+
+  .formulario .guia {
+    gap: 0.5rem;
+    padding: 0.625rem 0.75rem 0.75rem;
+  }
+
+  /* Los separadores pierden el código para caber en una sola fila */
+  .formulario .guia__categoria .guia__codigo {
+    display: none;
+  }
+
+  .formulario .guia__categoria {
+    padding-inline: 0.5rem;
+    font-size: 0.75rem;
+  }
+}
+
+/* Con mouse, en desktop bajo, los controles de la guía bajan a 32 px
+   (por encima del mínimo de 24 px de WCAG 2.2); en táctil siguen en 44 px. */
+@media (min-width: 1025px) and (max-height: 820px) and (pointer: fine) {
+  .formulario .guia {
+    --control: 32px;
+  }
+
+  .formulario .guia__categoria {
+    padding-block: 0.375rem 0.25rem;
+  }
+
+  .formulario .guia__lugar {
+    padding-block: 0.25rem;
   }
 }

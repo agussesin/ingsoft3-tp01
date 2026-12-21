@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { SIN_CLASIFICAR } from './catalogo'
 import {
+  LIMITE_SUGERENCIAS,
+  archivoDelLugar,
   buscarLugar,
   categoriaDeLugar,
   claveLugar,
@@ -13,6 +16,7 @@ import {
   normalizarLugar,
   normalizarReserva,
   ordenarPorFecha,
+  sugerirLugares,
   textoCantidadReservas,
   textoPersonas,
 } from './reservas'
@@ -210,5 +214,112 @@ describe('formatos de la ficha', () => {
     const hoy = new Date()
 
     expect(fechaCorta(hoy)).not.toMatch(/\.\d{4}$/)
+  })
+})
+
+describe('catálogo guiado', () => {
+  const reservas = [
+    { id: 1, nombreCliente: 'Ana', lugar: 'buono', fechaHora: '2027-01-01T21:05:00Z', cantidadPersonas: 1 },
+    { id: 2, nombreCliente: 'Leo', lugar: 'almacen rivera', fechaHora: '2027-01-02T21:05:00Z', cantidadPersonas: 2 },
+  ]
+  const archivo = construirArchivo(reservas)
+
+  describe('dónde se archiva', () => {
+    it('un lugar del catálogo va a su categoría, aunque esté escrito distinto', () => {
+      expect(archivoDelLugar('  ALMACÉN   rivera ', archivo)).toMatchObject({
+        categoria: { id: 'restaurantes' },
+        codigo: 'RST—01',
+        estado: 'catalogo',
+      })
+    })
+
+    it('un lugar existente fuera del catálogo va a Sin clasificar', () => {
+      expect(archivoDelLugar('Buono', archivo)).toMatchObject({
+        categoria: { id: 'sin-clasificar' },
+        codigo: 'SCL—01',
+        estado: 'existente',
+      })
+    })
+
+    it('un lugar nuevo va a Sin clasificar, sin código', () => {
+      expect(archivoDelLugar('Bodegón Nuevo', archivo)).toEqual({
+        categoria: SIN_CLASIFICAR,
+        codigo: null,
+        estado: 'nuevo',
+      })
+    })
+
+    it('sin lugar no hay archivo', () => {
+      expect(archivoDelLugar('   ', archivo)).toBeNull()
+      expect(archivoDelLugar(undefined, archivo)).toBeNull()
+    })
+  })
+
+  describe('sugerencias', () => {
+    const nombres = (resultado) => resultado.lugares.map((lugar) => lugar.nombre)
+
+    it('sin categoría ni texto no sugiere nada', () => {
+      expect(sugerirLugares(archivo)).toEqual({ lugares: [], restantes: 0 })
+    })
+
+    it('con una categoría muestra todos sus lugares, con código', () => {
+      const { lugares } = sugerirLugares(archivo, { categoria: 'coworking' })
+
+      expect(lugares.map((lugar) => lugar.codigo)).toEqual(['CWK—01', 'CWK—02', 'CWK—03'])
+      expect(lugares[0]).toMatchObject({
+        nombre: 'Mesa Común Güemes',
+        categoria: { id: 'coworking', nombre: 'Coworking' },
+        elegido: false,
+      })
+    })
+
+    it('incluye los lugares existentes fuera del catálogo en Sin clasificar', () => {
+      expect(nombres(sugerirLugares(archivo, { categoria: 'sin-clasificar' }))).toEqual(['buono'])
+    })
+
+    it('filtra por texto sin tildes ni mayúsculas', () => {
+      expect(nombres(sugerirLugares(archivo, { categoria: 'restaurantes', texto: 'CAFE' })))
+        .toEqual(['Café de la Estación'])
+    })
+
+    it('sin categoría, busca en todo el fichero', () => {
+      const { lugares } = sugerirLugares(archivo, { texto: 'estudio' })
+
+      expect(lugares.map((lugar) => lugar.categoria.id)).toEqual(['coworking', 'bienestar'])
+    })
+
+    it('si el texto ya es un lugar, muestra el conjunto con ese lugar elegido', () => {
+      const { lugares } = sugerirLugares(archivo, { categoria: 'restaurantes', texto: 'bar las tipas' })
+
+      expect(lugares).toHaveLength(4)
+      expect(lugares.filter((lugar) => lugar.elegido).map((lugar) => lugar.nombre))
+        .toEqual(['Bar Las Tipas'])
+    })
+
+    it('un lugar ya elegido de otra categoría no vacía la lista al cambiar de filtro', () => {
+      const { lugares } = sugerirLugares(archivo, { categoria: 'coworking', texto: 'Almacén Rivera' })
+
+      expect(lugares).toHaveLength(3)
+      expect(lugares.some((lugar) => lugar.elegido)).toBe(false)
+    })
+
+    it('sin categoría, un lugar ya elegido se busca y aparece marcado', () => {
+      const { lugares } = sugerirLugares(archivo, { texto: 'buono' })
+
+      expect(lugares.map((lugar) => [lugar.nombre, lugar.elegido])).toEqual([['buono', true]])
+    })
+
+    it('un texto que no coincide con la categoría no sugiere nada', () => {
+      expect(sugerirLugares(archivo, { categoria: 'bienestar', texto: 'tipas' }).lugares).toEqual([])
+    })
+
+    it('sin categoría, limita la búsqueda e informa cuántos quedan', () => {
+      const { lugares, restantes } = sugerirLugares(archivo, { texto: 'a' })
+      const todos = archivo.flatMap((grupo) => grupo.lugares)
+        .filter((lugar) => normalizarLugar(lugar.nombre).includes('a'))
+
+      expect(lugares).toHaveLength(LIMITE_SUGERENCIAS)
+      expect(restantes).toBe(todos.length - LIMITE_SUGERENCIAS)
+    })
   })
 })

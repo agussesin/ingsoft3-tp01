@@ -147,6 +147,75 @@ export function buscarLugar(archivo, clave) {
   return null
 }
 
+// ── Catálogo guiado del formulario ──
+
+// Dónde se archiva una reserva: depende SOLO del texto real del campo Lugar
+// (nunca del filtro de categoría del formulario, que no se guarda).
+//   null                                → campo vacío
+//   { categoria, estado: 'catalogo' }   → lugar del catálogo
+//   { categoria, estado: 'existente' }  → ya está en el fichero, sin clasificar
+//   { categoria, estado: 'nuevo' }      → lugar nuevo: Sin clasificar
+export function archivoDelLugar(lugar, archivo) {
+  const clave = claveLugar(lugar)
+
+  if (!clave) {
+    return null
+  }
+
+  const encontrado = buscarLugar(archivo, clave)
+
+  if (!encontrado) {
+    return { categoria: SIN_CLASIFICAR, codigo: null, estado: 'nuevo' }
+  }
+
+  const { categoria, lugar: ficha } = encontrado
+  const posicion = categoria.lugares.indexOf(ficha)
+
+  return {
+    categoria,
+    codigo: codigoLugar(categoria.codigo, posicion),
+    estado: categoria.id === SIN_CLASIFICAR.id ? 'existente' : 'catalogo',
+  }
+}
+
+export const LIMITE_SUGERENCIAS = 8
+
+// Sugerencias para el campo Lugar. La categoría solo filtra.
+//   - Sin categoría y sin texto: ninguna (se invita a elegir o escribir).
+//   - Con texto: lugares cuyo nombre lo contiene (sin tildes ni mayúsculas).
+//     Con una categoría elegida, si el texto ya es un lugar del fichero no se
+//     usa como búsqueda: se muestra la categoría entera (con ese lugar marcado
+//     si está), para poder cambiar de opinión o de categoría.
+//   - Sin categoría, se busca en todo el fichero (hasta LIMITE_SUGERENCIAS).
+export function sugerirLugares(archivo, { categoria = null, texto = '' } = {}) {
+  const buscado = normalizarLugar(texto)
+  const elegida = claveLugar(texto)
+  const conjunto = archivo
+    .filter((grupo) => categoria === null || grupo.id === categoria)
+    .flatMap((grupo) => grupo.lugares.map((lugar, posicion) => ({
+      clave: lugar.clave,
+      nombre: lugar.nombre,
+      codigo: codigoLugar(grupo.codigo, posicion),
+      categoria: { id: grupo.id, nombre: grupo.nombre },
+      elegido: Boolean(elegida) && lugar.clave === elegida,
+    })))
+
+  if (categoria === null && !buscado) {
+    return { lugares: [], restantes: 0 }
+  }
+
+  const exacto = categoria !== null && Boolean(elegida) && buscarLugar(archivo, elegida) !== null
+  const coinciden = buscado && !exacto
+    ? conjunto.filter((lugar) => normalizarLugar(lugar.nombre).includes(buscado))
+    : conjunto
+  const limite = categoria === null ? LIMITE_SUGERENCIAS : Infinity
+
+  return {
+    lugares: coinciden.slice(0, limite),
+    restantes: Math.max(coinciden.length - limite, 0),
+  }
+}
+
 // ── Formatos de la ficha ──
 
 export function dosDigitos(numero) {

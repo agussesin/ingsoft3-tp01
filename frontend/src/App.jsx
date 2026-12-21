@@ -14,6 +14,7 @@ import {
   guardarReservaEnApi,
 } from './api'
 import {
+  contextoNuevaReserva,
   estadoAHash,
   hashAEstado,
   navegar,
@@ -21,6 +22,7 @@ import {
   resolverNavegacion,
 } from './navegacion'
 import {
+  archivoDelLugar,
   categoriaDeLugar,
   claveLugar,
   construirArchivo,
@@ -46,6 +48,8 @@ const CAMPOS = 'input, select, textarea'
 function App() {
   const [reservas, setReservas] = useState([])
   const [formulario, setFormulario] = useState(FORMULARIO_INICIAL)
+  // Filtro de sugerencias del formulario: no se guarda con la reserva.
+  const [filtroLugares, setFiltroLugares] = useState(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [errorDeCarga, setErrorDeCarga] = useState(false)
@@ -199,8 +203,13 @@ function App() {
     }))
   }
 
+  // "Nueva reserva" según el contexto: desde la hoja de un lugar trae ese
+  // lugar; dentro de una categoría, la deja como filtro; si no, nada.
   function abrirNuevaReserva(evento) {
-    setFormulario(FORMULARIO_INICIAL)
+    const contexto = contextoNuevaReserva(vista, archivo)
+
+    setFormulario({ ...FORMULARIO_INICIAL, lugar: contexto.lugar })
+    setFiltroLugares(contexto.categoria)
     setError('')
     ir({ tipo: 'nuevaReserva' }, evento?.currentTarget)
   }
@@ -216,9 +225,17 @@ function App() {
       fechaHora: fechaParaInput(reserva.fechaHora),
       cantidadPersonas: reserva.cantidadPersonas,
     })
+    setFiltroLugares(archivoDelLugar(reserva.lugar, archivo)?.categoria.id ?? null)
 
     setError('')
     ir({ tipo: 'editar', reservaId: reserva.id })
+  }
+
+  // Elegir una sugerencia completa el campo Lugar. Si se buscaba en todo el
+  // fichero, el filtro pasa a la categoría del lugar elegido.
+  function elegirLugar(sugerido) {
+    setFormulario((actual) => ({ ...actual, lugar: sugerido.nombre }))
+    setFiltroLugares((actual) => actual ?? sugerido.categoria.id)
   }
 
   async function guardarReserva(evento) {
@@ -329,10 +346,13 @@ function App() {
             cargando={cargando}
             enfocar={interactuo}
             formulario={formulario}
+            filtroLugares={filtroLugares}
             aviso={aviso}
             onFichero={() => ir({ tipo: 'cerrarCategoria' })}
             onCategoria={() => ir({ tipo: 'cerrarPanel' })}
             onCambio={actualizarCampo}
+            onFiltroLugares={setFiltroLugares}
+            onElegirLugar={elegirLugar}
             onGuardar={guardarReserva}
             onCancelar={() => ir({ tipo: 'cancelar' })}
             onEditar={editarReserva}

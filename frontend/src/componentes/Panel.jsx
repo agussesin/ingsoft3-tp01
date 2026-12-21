@@ -22,10 +22,13 @@ function Panel({
   cargando,
   enfocar,
   formulario,
+  filtroLugares,
   aviso,
   onFichero,
   onCategoria,
   onCambio,
+  onFiltroLugares,
+  onElegirLugar,
   onGuardar,
   onCancelar,
   onEditar,
@@ -145,8 +148,12 @@ function Panel({
     contenido = (
       <FormularioReserva
         formulario={formulario}
+        archivo={archivo}
+        filtro={filtroLugares}
         aviso={aviso}
         onCambio={onCambio}
+        onFiltro={onFiltroLugares}
+        onElegirLugar={onElegirLugar}
         onGuardar={onGuardar}
         onCancelar={onCancelar}
       />

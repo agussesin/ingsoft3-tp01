@@ -163,14 +163,38 @@ Catálogo explícito en el frontend (`src/catalogo.js`): Restaurantes, Coworking
 Bienestar, cada una con sus lugares canónicos. La categoría se **deriva** del campo `lugar`
 normalizado (minúsculas, sin tildes, espacios recortados y colapsados). Lo que no coincide va a
 **"Sin clasificar"**, un separador que solo se muestra si tiene lugares. **No** hay clasificación
-por palabras clave. El formulario no tiene selector de categoría: muestra en solo lectura dónde
-se va a archivar la reserva. La API sigue recibiendo solo
-`nombreCliente`, `lugar`, `fechaHora` y `cantidadPersonas`.
+por palabras clave. La API sigue recibiendo solo `nombreCliente`, `lugar`, `fechaHora` y
+`cantidadPersonas`.
+
+### Catálogo guiado en el formulario
+
+- **`Lugar` sigue siendo un input nativo de texto libre** con su label exacto (contrato E2E).
+  Debajo, la línea **«Se archiva en …»** (`#lugar-archivo`, descripción del campo) se calcula
+  **solo** desde el texto real del campo: lugar del catálogo → su categoría y código
+  (`Restaurantes · RST—01`); lugar que ya está en el fichero fuera del catálogo → `Sin clasificar ·
+  ya está en el fichero`; lugar nuevo → `Sin clasificar · lugar nuevo, fuera del catálogo`.
+- **Sugerencias del fichero** (`GuiaLugares`): un grupo de radios con forma de separador
+  (`Todas` + las categorías del fichero, «Sin clasificar» solo si tiene lugares) filtra una lista
+  de lugares (botones con `aria-pressed`) que completa el campo. La interfaz lo dice:
+  «Elegí una categoría para encontrar el lugar. La reserva se archiva según el lugar elegido.»
+  La categoría no se guarda y nunca decide la línea «Se archiva en».
+- Reglas de la lista: con una categoría, todos sus lugares (el texto filtra mientras no sea ya un
+  lugar del fichero); con `Todas`, nada hasta escribir y luego hasta 8 coincidencias en todo el
+  fichero. Incluye los lugares existentes no catalogados (p. ej. «buono») en «Sin clasificar».
+- **`Nueva reserva` es contextual** (el mismo botón): desde la hoja de un lugar precarga ese
+  lugar y su categoría; dentro de una categoría la deja como filtro; desde el fichero cerrado
+  empieza sin selección. `Editar` deja como filtro la categoría real del lugar.
+- Controles de 36 px con puntero fino y 44 px en táctil. En desktop bajo (≤820 px de alto) el
+  formulario entra en la hoja sin desplazarla: ajusta espacios, la cabecera baja a 2.25rem, sus
+  metadatos (repetidos en la lengüeta, que es `aria-hidden`) quedan solo para lectores de
+  pantalla, los separadores pierden el código y, con mouse, los controles bajan a 32 px.
 
 ### Limitaciones conocidas
 
 - La categoría no se guarda: se deduce en cada render. Un lugar nuevo o con un error de tipeo
-  termina en "Sin clasificar" y el usuario no puede elegir otra.
+  termina en "Sin clasificar" y el usuario no puede elegir otra (las sugerencias reducen los
+  errores, pero el filtro no clasifica). Resolverlo requiere persistir `Lugar` en el backend:
+  iniciativa futura en una rama separada.
 - Agregar o renombrar lugares del catálogo requiere un deploy. Si se renombra uno, las reservas
   viejas dejan de coincidir.
 - Un lugar que no está en el catálogo desaparece del fichero cuando se borra su última reserva.
@@ -216,7 +240,9 @@ en todos los pares de texto; la app es completamente funcional sin animaciones y
 - Seguimiento del cursor sobre el fichero a ±3°: competía con el motivo principal. Se retomó en
   5b.3, a pedido, como «volumen del fichero»: ±1.5°, suavizado y congelado durante las transiciones.
 - Sellos Confirmada/Pendiente: la API no tiene ese estado.
-- Selector de categoría en el formulario y clasificación por palabras clave.
+- Clasificación por palabras clave.
+- Selector de categoría que **clasifique** la reserva: no se puede guardar sin cambiar la API.
+  Se retomó en forma honesta como filtro de sugerencias (ver §6, catálogo guiado).
 - Texto "Edición 2027" (dato inventado): el registro superior muestra el total real de fichas.
 - Panel como overlay de pantalla completa en mobile.
 - Navegación por niveles con el botón Atrás (`pushState`): posible mejora futura.

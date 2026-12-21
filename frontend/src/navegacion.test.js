@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   ESTADO_INICIAL,
+  contextoNuevaReserva,
   escribirHash,
   estadoAHash,
   hashAEstado,
@@ -218,5 +219,53 @@ describe('navegación contra los datos', () => {
     const todas = { categoria: null, panel: { modo: 'todas' } }
 
     expect(resolverNavegacion(todas, sinDesconocido, false)).toBe(todas)
+  })
+})
+
+describe('contexto de Nueva reserva', () => {
+  const archivo = construirArchivo([
+    { id: 1, nombreCliente: 'Ana', lugar: 'buono', fechaHora: '2027-01-01T21:05:00Z', cantidadPersonas: 1 },
+  ])
+
+  it('desde el fichero cerrado empieza sin selección', () => {
+    expect(contextoNuevaReserva(ESTADO_INICIAL, archivo)).toEqual({ lugar: '', categoria: null })
+  })
+
+  it('dentro de una categoría la preselecciona', () => {
+    expect(contextoNuevaReserva({ categoria: 'cultura', panel: null }, archivo))
+      .toEqual({ lugar: '', categoria: 'cultura' })
+  })
+
+  it('desde la hoja de un lugar precarga el lugar y su categoría', () => {
+    const estado = { categoria: 'restaurantes', panel: { modo: 'lugar', lugar: 'terraza-del-parque' } }
+
+    expect(contextoNuevaReserva(estado, archivo))
+      .toEqual({ lugar: 'Terraza del Parque', categoria: 'restaurantes' })
+  })
+
+  it('un lugar fuera del catálogo precarga Sin clasificar', () => {
+    const estado = { categoria: 'sin-clasificar', panel: { modo: 'lugar', lugar: 'buono' } }
+
+    expect(contextoNuevaReserva(estado, archivo)).toEqual({ lugar: 'buono', categoria: 'sin-clasificar' })
+  })
+
+  it('desde un formulario usa la vista desde la que se abrió', () => {
+    const estado = {
+      categoria: 'restaurantes',
+      panel: { modo: 'form', reservaId: 3, previo: { modo: 'lugar', lugar: 'bar-las-tipas' } },
+    }
+
+    expect(contextoNuevaReserva(estado, archivo)).toEqual({ lugar: 'Bar Las Tipas', categoria: 'restaurantes' })
+  })
+
+  it('un lugar que ya no existe deja solo la categoría', () => {
+    const estado = { categoria: 'sin-clasificar', panel: { modo: 'lugar', lugar: 'cerrado' } }
+
+    expect(contextoNuevaReserva(estado, archivo)).toEqual({ lugar: '', categoria: 'sin-clasificar' })
+  })
+
+  it('el archivo completo conserva la categoría abierta', () => {
+    expect(contextoNuevaReserva({ categoria: 'bienestar', panel: { modo: 'todas' } }, archivo))
+      .toEqual({ lugar: '', categoria: 'bienestar' })
   })
 })

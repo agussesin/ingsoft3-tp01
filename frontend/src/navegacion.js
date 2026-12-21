@@ -27,6 +27,25 @@ function previoDe(panel) {
   return panel
 }
 
+// Con qué abre "Nueva reserva", según desde dónde se la pide:
+//   - desde la hoja de un lugar: ese lugar y su categoría;
+//   - dentro de una categoría: esa categoría (solo como filtro);
+//   - desde el fichero cerrado: nada.
+// Desde un formulario se toma la vista desde la que se abrió ese formulario.
+export function contextoNuevaReserva(estado, archivo) {
+  const panel = previoDe(estado.panel)
+
+  if (panel?.modo === 'lugar') {
+    const encontrado = buscarLugar(archivo, panel.lugar)
+
+    if (encontrado) {
+      return { lugar: encontrado.lugar.nombre, categoria: encontrado.categoria.id }
+    }
+  }
+
+  return { lugar: '', categoria: estado.categoria ?? null }
+}
+
 export function navegar(estado, accion) {
   switch (accion.tipo) {
     case 'abrirCategoria':
