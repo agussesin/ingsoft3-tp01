@@ -15,7 +15,9 @@ como "Pendiente de análisis".
 | Transiciones cinematográficas de scroll | Pendiente de análisis | Scrolltide (enlace pendiente de confirmar) | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis |
 | Microinteracciones de formularios | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis |
 | **SITIO · Sacar y guardar fichas de lugar** | Explicar un cambio de estado (categoría abierta o cerrada) | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | Click o Enter en una pestaña de categoría | Web Animations API (`transform`, `opacity`) | Recorrido de 24 px en lugar de 190 px; escalonado de 60 ms | Corte directo | Sin costo (código propio) | Aprobado · pendiente de implementar (etapa 5a) |
-| **SITIO · Apertura del cajón y separador activo** | Comunicar jerarquía (qué categoría está abierta) | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | Cambio de categoría | Transiciones CSS (`transform`) | Sin cajón; el separador sube 6 px | Sin desplazamiento; borde verde interior en la pestaña activa | Sin costo (código propio) | Aprobado · pendiente de implementar (etapa 5a) |
+| **SITIO · Apertura del cajón y separador activo** | Comunicar jerarquía (qué categoría está abierta) | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | Cambio de categoría | Transiciones CSS (`transform`) | Sin cajón; el separador sube 6 px | Sin transición: pila plana, borde verde interior en la pestaña activa | Sin costo (código propio) | **Implementado (5b.1)** |
+| **SITIO · Levantar la ficha de lugar** | Feedback (qué ficha se va a abrir) | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | Hover (solo con puntero real) y foco por teclado | Transiciones CSS (`transform`, `opacity` de la sombra) | Pila plana: sin levantar, solo media sombra | Sin transición; pila plana | Sin costo (código propio) | **Implementado (5b.1)** |
+| **SITIO · Microinteracciones** | Feedback a la acción | Propia (sistema SITIO) | Hover, presión y foco en botones, enlaces, pestañas y campos | Transiciones CSS | Sin cambios; el hover no aplica en táctil | Sin transición; los estados finales se mantienen | Sin costo (código propio) | **Implementado (5b.1)** |
 | **SITIO · Extraer la ficha al panel** | Explicar un cambio de estado y construir identidad (motivo principal) | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | Click en una ficha de lugar, `Nueva reserva` o `Ver reservas` | Web Animations API con FLIP | Panel dentro del flujo; FLIP corto o fundido | Corte directo; el foco se mueve igual | Sin costo (código propio) | Aprobado · pendiente de implementar (etapa 5b) |
 | **SITIO · Devolver la ficha a su sitio** | Explicar un cambio de estado (volver un nivel) | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | Breadcrumb, Esc o `Cancelar` | Web Animations API (FLIP inverso) | Igual que la extracción, en sentido inverso | Corte directo; el foco vuelve al origen | Sin costo (código propio) | Aprobado · pendiente de implementar (etapa 5b) |
 | SITIO · Seguimiento del cursor sobre el fichero | — | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | `pointermove` | — | — | — | — | **Descartado**: competía con el motivo principal |
@@ -30,7 +32,9 @@ shaders, partículas ni scroll cinematográfico. Siguen pendientes como candidat
 con la misma curva y la misma dirección (la ficha sale desde abajo y desde atrás, y vuelve por
 el mismo camino):
 
-- Curva única: `cubic-bezier(0.2, 0, 0, 1)`.
+- Dos curvas con roles fijos: `--curva: cubic-bezier(0.2, 0, 0, 1)` para entradas y
+  `--curva-salida: cubic-bezier(0.3, 0, 0.8, 0.15)` solo para salidas, de modo que volver es el
+  mismo gesto en sentido inverso.
 - Un solo foco de movimiento por pantalla: mientras se extrae una ficha, el resto queda quieto
   (las fichas de lugar se atenúan al 35 % sin moverse).
 - Solo se animan `transform` y `opacity`. Nada en loop ni ligado al scroll.
@@ -61,15 +65,57 @@ el mismo camino):
 
 ### SITIO · Apertura del cajón y separador activo
 
-- **Propósito:** jerarquía (qué categoría está abierta). Acompaña al efecto anterior; no es un foco propio.
+- **Propósito:** jerarquía (qué categoría está abierta). Acompaña a las fichas que salen; no es
+  un foco propio.
 - **Elemento:** el cajón del fichero y el separador de la categoría activa.
-- **Disparador:** cambio de categoría.
-- **Duración y easing:** el cajón avanza `translateZ(36px)` en 380 ms (60 ms de espera); el
-  separador sube 12 px en 240 ms; la pestaña cambia de color en 220 ms.
-- **Implementación:** transiciones CSS por clase (`.abierto`, `.activa`).
-- **Mobile:** el cajón no se mueve; el separador sube 6 px.
-- **Reduced motion:** sin transforms; la pestaña activa se marca con un borde verde interior de 3 px.
-- **Rendimiento:** transforms sobre un contexto `preserve-3d` ya compuesto. Revisar Safari.
+- **Disparador:** abrir, cambiar o cerrar una categoría (click, teclado o Esc).
+- **Duración y easing:**
+  - abrir: el cajón avanza `translateZ(36px) translateY(-4px)` en 380 ms con `--curva`; el
+    separador activo sube 12 px en 240 ms con `--curva`; las pestañas cambian de fondo y color en
+    160 ms;
+  - cerrar: el cajón vuelve en 300 ms y el separador baja en 200 ms, ambos con `--curva-salida`;
+  - cambiar de categoría: el separador anterior baja (200 ms) mientras el nuevo sube (240 ms).
+- **Implementación:** transiciones CSS por clase (`.fichero--abierto`, `.fichero__separador--activo`);
+  la transición del estado de destino define la curva (entrar o salir).
+- **Mobile:** pila plana, el cajón no se mueve; el separador activo sube 6 px.
+- **Reduced motion:** pila plana sin transforms; la pestaña activa se marca con un borde verde
+  interior de 3 px. `base.css` deja todas las transiciones en 0 s.
+- **Rendimiento:** transforms sobre un contexto `preserve-3d` ya compuesto. Con la CPU 4× más
+  lenta: 0 tareas largas y ningún cuadro de más de 34 ms. Safari se revisa en la etapa 6.
+- **Licencia:** código propio.
+
+### SITIO · Levantar la ficha de lugar
+
+- **Propósito:** feedback: indica qué ficha se va a abrir antes del click.
+- **Elemento:** la ficha de lugar (el `<button>`); su sombra elevada es un `::after`.
+- **Disparador:** hover, solo con `@media (hover: hover)` para que no quede pegado en pantallas
+  táctiles, y foco por teclado (`:focus-visible`), siempre.
+- **Duración y easing:** 260 ms con `--curva`: la ficha se endereza (rotación a 0°) y sube 10 px;
+  la sombra del `::after` pasa de opacidad 0 a 1. Vuelve a su pose con la misma curva (es un
+  asentamiento, no una salida).
+- **Implementación:** transición CSS de `transform` y de la `opacity` del pseudo-elemento (no se
+  anima `box-shadow`).
+- **Mobile:** pila plana: no se levanta; la sombra llega al 50 %.
+- **Reduced motion:** sin transición; en la pila plana no hay transform.
+- **Rendimiento:** un elemento por vez, `transform` y `opacity`.
+- **Licencia:** código propio.
+
+### SITIO · Microinteracciones
+
+- **Propósito:** feedback a la acción, sin competir con el fichero.
+- **Duración y easing:** 160 ms con `--curva`, salvo la línea de foco de los campos.
+  - **Botón (`.boton`):** sube 1 px en hover y baja 1 px al presionar; la sombra acompaña.
+  - **Enlace (`.enlace`):** el subrayado se aleja (`text-underline-offset` de 0,3 a 0,42 em) y el
+    texto toma el verde. El grosor ya no cambia.
+  - **Pestaña:** se asoma 3 px dentro de su plano 3D (solo hover real, fichero 3D) y pasa a papel.
+  - **Campo:** con `:focus-within`, una línea verde de 2 px crece desde la izquierda sobre el
+    borde inferior (`scaleX`, 220 ms con `--curva`) y se retira en 140 ms con `--curva-salida`.
+    El texto no se mueve.
+- **Sin animación, a propósito:** el contorno de foco (debe verse al instante), el aviso
+  `role="alert"`, el contador de carga y los textos de cantidad.
+- **Mobile:** igual; el hover no aplica en táctil.
+- **Reduced motion:** sin transiciones; los estados finales se ven al instante (la línea de foco
+  aparece entera).
 - **Licencia:** código propio.
 
 ### SITIO · Extraer la ficha al panel (motivo principal)

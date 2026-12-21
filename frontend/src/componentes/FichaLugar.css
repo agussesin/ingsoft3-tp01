@@ -23,20 +23,44 @@
   background: var(--papel);
   box-shadow: var(--sombra-ficha);
   transform: translate(var(--dx), var(--dy)) rotate(var(--giro));
+  transition: transform var(--levantar) var(--curva);
+}
+
+/* Sombra de la ficha levantada: se anima su opacidad, no el box-shadow */
+.ficha-lugar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: 0 24px 40px -18px rgb(23 22 19 / 50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--levantar) var(--curva);
 }
 
 .ficha-lugar__item:nth-child(even) .ficha-lugar {
   background: var(--papel-2);
 }
 
-/* Hover y foco: la ficha se endereza y se levanta. Sin transición en esta etapa. */
-.ficha-lugar:hover,
+/* Foco (siempre) y hover (solo con puntero real, para que no quede pegado
+   en pantallas táctiles): la ficha se endereza y se levanta. */
 .ficha-lugar:focus-visible {
   z-index: 5;
   transform: translate(var(--dx), calc(var(--dy) - 10px)) rotate(0deg);
-  box-shadow:
-    0 1px 0 rgb(23 22 19 / 6%),
-    0 24px 40px -18px rgb(23 22 19 / 50%);
+}
+
+.ficha-lugar:focus-visible::after {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .ficha-lugar:hover {
+    z-index: 5;
+    transform: translate(var(--dx), calc(var(--dy) - 10px)) rotate(0deg);
+  }
+
+  .ficha-lugar:hover::after {
+    opacity: 1;
+  }
 }
 
 .ficha-lugar__numero {
@@ -124,6 +148,12 @@
   .ficha-lugar:focus-visible {
     min-height: 0;
     transform: none;
+  }
+
+  /* En la pila plana la ficha no se levanta: solo gana la sombra */
+  .ficha-lugar:hover::after,
+  .ficha-lugar:focus-visible::after {
+    opacity: 0.5;
   }
 
   .ficha-lugar__numero {

@@ -1,6 +1,7 @@
 /* Fichero 3D en CSS. Geometría tomada de design-explorations/f-ficha.html.
    Las variables --w, --h, --d, --t y --sobresale las define .mesa.
-   Etapa 3: sin transiciones ni animaciones. */
+   Movimiento (etapa 5b.1): el cajón avanza y el separador activo sube con
+   transiciones CSS; reduced motion las anula desde base.css. */
 
 .fichero {
   position: relative;
@@ -39,11 +40,14 @@
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
+  /* la transición del estado de destino manda: esta es la de cerrar */
+  transition: transform var(--cajon-salida) var(--curva-salida);
 }
 
 /* Con una categoría abierta, el cajón avanza hacia el usuario */
 .fichero--abierto .fichero__cajon {
   transform: translateZ(36px) translateY(-4px);
+  transition: transform var(--cajon) var(--curva);
 }
 
 .fichero__cara {
@@ -166,10 +170,16 @@
   background: var(--papel-sep);
   border-top-color: #cdbfa6;
   transform-style: preserve-3d;
+  transition:
+    transform 200ms var(--curva-salida),
+    background-color var(--rapido) var(--curva);
 }
 
 .fichero__separador--activo {
   transform: translateZ(var(--z)) translateY(-12px);
+  transition:
+    transform var(--separador) var(--curva),
+    background-color var(--rapido) var(--curva);
 }
 
 .fichero--abierto .fichero__separador:not(.fichero__separador--activo) {

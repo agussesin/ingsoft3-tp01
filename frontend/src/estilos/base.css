@@ -112,10 +112,15 @@ button {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.3em;
+  transition:
+    color var(--rapido) var(--curva),
+    text-underline-offset var(--rapido) var(--curva);
 }
 
+/* El subrayado se aleja y toma el acento: feedback sin mover el texto */
 .enlace:hover {
-  text-decoration-thickness: 2px;
+  color: var(--verde);
+  text-underline-offset: 0.42em;
 }
 
 @media (prefers-reduced-motion: reduce) {

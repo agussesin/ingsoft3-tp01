@@ -12,10 +12,21 @@
   text-align: left;
   box-shadow: 0 -6px 12px -10px rgb(23 22 19 / 40%);
   transform: translateZ(1px);
+  transition:
+    transform var(--rapido) var(--curva),
+    background-color var(--rapido) var(--curva),
+    color var(--rapido) var(--curva);
 }
 
 .pestana:hover {
   background: var(--papel);
+}
+
+/* En el fichero 3D la pestaña se asoma: invita a tirar de ella */
+@media (hover: hover) and (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  .pestana:hover {
+    transform: translateZ(1px) translateY(-3px);
+  }
 }
 
 .pestana__numero {

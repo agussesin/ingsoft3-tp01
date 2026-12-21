@@ -10,6 +10,7 @@
 }
 
 .campo {
+  position: relative;
   display: grid;
   gap: 0.25rem;
   min-width: 0;
@@ -31,11 +32,31 @@
   font-weight: 400;
 }
 
-/* Foco del campo: el borde inferior pasa a 2 px verde, sin mover el texto */
+/* Foco del campo: una línea verde de 2 px crece desde la izquierda sobre el
+   borde inferior, sin mover el texto. Con reduced motion aparece entera. */
+.campo::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--verde);
+  transform: scaleX(0);
+  transform-origin: left center;
+  /* al perder el foco la línea se retira (salida): más corta, para que
+     domine la del campo que lo recibe */
+  transition: transform 140ms var(--curva-salida);
+  pointer-events: none;
+}
+
+.campo:focus-within::after {
+  transform: scaleX(1);
+  transition: transform var(--linea) var(--curva);
+}
+
 .campo input:focus-visible {
   outline: none;
-  border-bottom: 2px solid var(--verde);
-  padding-bottom: calc(0.5rem - 1px);
 }
 
 .formulario__acciones {
