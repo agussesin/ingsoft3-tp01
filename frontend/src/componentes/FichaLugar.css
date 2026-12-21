@@ -1,0 +1,79 @@
+.ficha-lugar {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'numero codigo'
+    'nombre nombre'
+    'pie pie';
+  gap: 0.25rem 1rem;
+  min-height: 8.5rem;
+  padding: 1rem 1.375rem 0.875rem;
+  border-top: var(--canto-ancho) solid var(--canto);
+  background: var(--papel);
+  box-shadow: var(--sombra-ficha);
+  transform: translate(var(--dx), var(--dy)) rotate(var(--giro));
+}
+
+.ficha-lugar:nth-child(even) {
+  background: var(--papel-2);
+}
+
+.ficha-lugar__numero {
+  grid-area: numero;
+  font-family: var(--serif);
+  font-size: 3.25rem;
+  font-weight: 300;
+  line-height: 0.85;
+  letter-spacing: -0.03em;
+  font-variant-numeric: lining-nums;
+}
+
+.ficha-lugar__codigo {
+  grid-area: codigo;
+  justify-self: end;
+  display: grid;
+  justify-items: end;
+  gap: 0.125rem;
+  color: var(--secundario);
+  font-size: 0.6875rem;
+}
+
+.ficha-lugar__nombre {
+  grid-area: nombre;
+  margin-top: 0.5rem;
+  font-family: var(--serif);
+  font-size: 1.625rem;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.ficha-lugar__pie {
+  grid-area: pie;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-top: 0.5rem;
+  color: var(--secundario);
+  font-size: 0.6875rem;
+}
+
+/* Pila plana: sin desplazamientos ni giros */
+@media (max-width: 760px), (prefers-reduced-motion: reduce) {
+  .ficha-lugar {
+    min-height: 0;
+    transform: none;
+  }
+
+  .ficha-lugar__numero {
+    font-size: 2.75rem;
+  }
+}
+
+@media (max-width: 760px) {
+  .ficha-lugar__nombre {
+    font-size: 1.375rem;
+  }
+}

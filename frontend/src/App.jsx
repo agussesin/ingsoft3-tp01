@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import './App.css'
 import {
   cargarReservasDesdeApi,
@@ -7,6 +7,7 @@ import {
 } from './api'
 
 import {
+  construirArchivo,
   dosDigitos,
   esFechaFutura,
   fechaParaInput,
@@ -16,6 +17,7 @@ import {
 import Aviso from './componentes/Aviso'
 import FichaReserva from './componentes/FichaReserva'
 import FormularioReserva from './componentes/FormularioReserva'
+import Mesa from './componentes/Mesa'
 import Portada from './componentes/Portada'
 
 const FORMULARIO_INICIAL = {
@@ -32,6 +34,15 @@ function App() {
   const [vista, setVista] = useState('lista')
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
+  // Etapa 3: estado local de la categoría abierta. El reducer de
+  // navegacion.js se conecta en la etapa 4.
+  const [categoriaActiva, setCategoriaActiva] = useState(null)
+
+  const archivo = useMemo(() => construirArchivo(reservas), [reservas])
+
+  function alternarCategoria(id) {
+    setCategoriaActiva((actual) => (actual === id ? null : id))
+  }
 
   const cargarReservas = useCallback(async () => {
     try {
@@ -133,72 +144,81 @@ function App() {
         onVerReservas={() => setVista('lista')}
       />
 
-      <main className="mesa">
-        {!enFormulario && <Aviso mensaje={error} />}
+      <main className="principal">
+        <Mesa
+          archivo={archivo}
+          categoriaActiva={categoriaActiva}
+          cargando={cargando}
+          onAlternarCategoria={alternarCategoria}
+        />
 
-        {enFormulario ? (
-          <FormularioReserva
-            formulario={formulario}
-            editando={reservaEditada !== null}
-            aviso={<Aviso mensaje={error} />}
-            onCambio={actualizarCampo}
-            onGuardar={guardarReserva}
-            onCancelar={() => setVista('lista')}
-          />
-        ) : (
-          <section className="hoja" aria-labelledby="titulo-agenda">
-            <span className="hoja__lengueta mono" aria-hidden="true">
-              Archivo completo
-            </span>
+        <div className="principal__hoja">
+          {!enFormulario && <Aviso mensaje={error} />}
 
-            <div className="hoja__contenido">
-              <header className="cabecera">
-                <span className="cabecera__numero" aria-hidden="true">
-                  {cargando ? '—' : dosDigitos(reservas.length)}
-                </span>
-                <p className="mono">
-                  Agenda ·{' '}
-                  {cargando
-                    ? 'abriendo el archivo'
-                    : textoCantidadReservas(reservas.length)}
-                </p>
-                <h2 id="titulo-agenda">Próximas reservas</h2>
-              </header>
+          {enFormulario ? (
+            <FormularioReserva
+              formulario={formulario}
+              editando={reservaEditada !== null}
+              aviso={<Aviso mensaje={error} />}
+              onCambio={actualizarCampo}
+              onGuardar={guardarReserva}
+              onCancelar={() => setVista('lista')}
+            />
+          ) : (
+            <section className="hoja" aria-labelledby="titulo-agenda">
+              <span className="hoja__lengueta mono" aria-hidden="true">
+                Archivo completo
+              </span>
 
-              {cargando ? (
-                <div className="estado">
-                  <div className="estado__fichas" aria-hidden="true">
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                  <p className="mono">Cargando reservas...</p>
-                </div>
-              ) : reservas.length === 0 ? (
-                <div className="estado">
-                  <h3 className="estado__titulo">
-                    Todavía no hay reservas
-                  </h3>
-                  <p className="estado__nota">
-                    Creá la primera para comenzar.
+              <div className="hoja__contenido">
+                <header className="cabecera">
+                  <span className="cabecera__numero" aria-hidden="true">
+                    {cargando ? '—' : dosDigitos(reservas.length)}
+                  </span>
+                  <p className="mono">
+                    Agenda ·{' '}
+                    {cargando
+                      ? 'abriendo el archivo'
+                      : textoCantidadReservas(reservas.length)}
                   </p>
-                </div>
-              ) : (
-                <div className="lista-reservas">
-                  {reservas.map((reserva, indice) => (
-                    <FichaReserva
-                      key={reserva.id}
-                      reserva={reserva}
-                      numero={indice + 1}
-                      onEditar={editarReserva}
-                      onEliminar={eliminarReserva}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
-        )}
+                  <h2 id="titulo-agenda">Próximas reservas</h2>
+                </header>
+
+                {cargando ? (
+                  <div className="estado">
+                    <div className="estado__fichas" aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                    </div>
+                    <p className="mono">Cargando reservas...</p>
+                  </div>
+                ) : reservas.length === 0 ? (
+                  <div className="estado">
+                    <h3 className="estado__titulo">
+                      Todavía no hay reservas
+                    </h3>
+                    <p className="estado__nota">
+                      Creá la primera para comenzar.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="lista-reservas">
+                    {reservas.map((reserva, indice) => (
+                      <FichaReserva
+                        key={reserva.id}
+                        reserva={reserva}
+                        numero={indice + 1}
+                        onEditar={editarReserva}
+                        onEliminar={eliminarReserva}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+        </div>
       </main>
     </div>
   )

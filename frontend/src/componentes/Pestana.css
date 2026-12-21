@@ -1,0 +1,68 @@
+.pestana {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: calc(1% + var(--k) * (98% / var(--n)));
+  width: calc(98% / var(--n) - 0.75%);
+  min-height: 40px;
+  padding: 0.4375rem 0.375rem 0.375rem;
+  border: 0;
+  border-radius: 2px 2px 0 0;
+  background: var(--papel-sep);
+  color: var(--tinta);
+  text-align: left;
+  box-shadow: 0 -6px 12px -10px rgb(23 22 19 / 40%);
+  transform: translateZ(1px);
+}
+
+.pestana:hover {
+  background: var(--papel);
+}
+
+.pestana__numero {
+  display: block;
+  color: var(--secundario);
+  font-size: 0.625rem;
+}
+
+/* Sans en altas y bajas: con cinco separadores, el mono en mayúsculas no entra.
+   Solo se corta en los espacios, nunca dentro de una palabra. */
+.pestana__nombre {
+  display: block;
+  font-size: 0.625rem;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: normal;
+  hyphens: manual;
+  text-wrap: balance;
+}
+
+.pestana--activa {
+  background: var(--papel);
+}
+
+/* Con el fichero abierto, las pestañas inactivas retroceden un tono */
+.fichero--abierto .pestana:not(.pestana--activa) {
+  background: var(--papel-2);
+  color: var(--secundario);
+}
+
+/* Pila plana: mobile y reduced motion */
+@media (max-width: 760px), (prefers-reduced-motion: reduce) {
+  .pestana {
+    left: calc(var(--k) * 6%);
+    width: auto;
+    min-width: 60%;
+    max-width: calc(100% - var(--k) * 6%);
+    min-height: var(--toque);
+    padding: 0.5rem 0.625rem 0.375rem;
+    transform: none;
+  }
+
+  .pestana__nombre {
+    font-size: 0.875rem;
+  }
+
+  .pestana--activa {
+    box-shadow: inset 0 3px 0 var(--verde);
+  }
+}

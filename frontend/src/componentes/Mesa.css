@@ -1,0 +1,29 @@
+.mesa {
+  /* Geometría del fichero 3D */
+  --w: clamp(380px, min(40vw, 60svh), 560px);
+  --h: calc(var(--w) * 0.34);
+  --d: calc(var(--w) * 0.74);
+  --t: 12px;
+  --sobresale: calc(var(--w) * 0.15);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 0.5rem;
+}
+
+/* El despliegue se ve sobre el fichero, aunque en el DOM vaya después */
+.mesa .despliegue {
+  order: -1;
+}
+
+@media (max-width: 760px), (prefers-reduced-motion: reduce) {
+  .mesa {
+    padding-top: 0;
+  }
+
+  .mesa .despliegue {
+    order: 0;
+  }
+}

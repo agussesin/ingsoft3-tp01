@@ -1,0 +1,51 @@
+.despliegue {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  align-content: end;
+  min-height: 17rem;
+  /* las fichas quedan por encima de las pestañas, sin taparlas */
+  margin-bottom: 6.5rem;
+  padding: 0 1.5rem 0.5rem;
+}
+
+.despliegue__lista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: end;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.despliegue__pista {
+  justify-self: center;
+  margin-bottom: 2.5rem;
+  color: var(--secundario);
+  text-align: center;
+}
+
+/* Pila plana: debajo del fichero, una columna */
+@media (max-width: 760px), (prefers-reduced-motion: reduce) {
+  .despliegue {
+    min-height: 0;
+    margin-bottom: 0;
+    padding: 1.75rem 0.25rem 0;
+  }
+
+  .despliegue__lista {
+    gap: 0.5rem;
+  }
+
+  .despliegue__pista {
+    justify-self: start;
+    margin-bottom: 0;
+    text-align: left;
+  }
+}
+
+@media (max-width: 760px) {
+  .despliegue__lista {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

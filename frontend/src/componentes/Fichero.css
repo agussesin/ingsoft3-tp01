@@ -1,0 +1,269 @@
+/* Fichero 3D en CSS. Geometría tomada de design-explorations/f-ficha.html.
+   Las variables --w, --h, --d, --t y --sobresale las define .mesa.
+   Etapa 3: sin transiciones ni animaciones. */
+
+.fichero {
+  position: relative;
+  z-index: 1;
+  height: calc(var(--w) * 0.6);
+  perspective: 1800px;
+  perspective-origin: 50% -20%;
+}
+
+.fichero__sombra {
+  position: absolute;
+  left: 16%;
+  right: 6%;
+  bottom: calc(var(--w) * 0.035);
+  height: 30px;
+  border-radius: 50%;
+  background: rgb(23 22 19 / 32%);
+  filter: blur(18px);
+}
+
+.fichero__objeto {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--w) * 0.07);
+  width: var(--w);
+  height: var(--h);
+  margin-left: calc(var(--w) / -2);
+  transform-style: preserve-3d;
+  transform: rotateX(-13deg) rotateY(-17deg);
+}
+
+.fichero__cajon {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+/* Con una categoría abierta, el cajón avanza hacia el usuario */
+.fichero--abierto .fichero__cajon {
+  transform: translateZ(36px) translateY(-4px);
+}
+
+.fichero__cara {
+  position: absolute;
+}
+
+.fichero__frente {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--verde);
+  box-shadow: inset 0 -8px 0 rgb(0 0 0 / 12%);
+  transform: translateZ(calc(var(--d) / 2));
+}
+
+.fichero__canto-frente {
+  top: calc(var(--t) / -2);
+  left: 0;
+  width: 100%;
+  height: var(--t);
+  background: var(--verde-luz);
+  transform: translateZ(calc(var(--d) / 2 - var(--t) / 2)) rotateX(90deg);
+}
+
+.fichero__lado {
+  top: 0;
+  left: calc((var(--w) - var(--d)) / 2);
+  width: var(--d);
+  height: 100%;
+}
+
+.fichero__lado--der {
+  background: var(--verde-osc);
+  transform: rotateY(90deg) translateZ(calc(var(--w) / 2));
+}
+
+.fichero__lado--izq {
+  background: var(--verde-noche);
+  transform: rotateY(-90deg) translateZ(calc(var(--w) / 2));
+}
+
+.fichero__canto-lado {
+  top: calc(var(--t) / -2);
+  left: calc((var(--w) - var(--d)) / 2);
+  width: var(--d);
+  height: var(--t);
+  background: var(--verde-luz);
+}
+
+.fichero__canto-lado--der {
+  transform: rotateY(90deg) translateZ(calc(var(--w) / 2 - var(--t) / 2)) rotateX(90deg);
+}
+
+.fichero__canto-lado--izq {
+  transform: rotateY(-90deg) translateZ(calc(var(--w) / 2 - var(--t) / 2)) rotateX(90deg);
+}
+
+.fichero__trasera {
+  inset: 0;
+  background: var(--verde-noche);
+  transform: translateZ(calc(var(--d) / -2));
+}
+
+.fichero__piso {
+  top: calc(var(--h) - var(--d) / 2);
+  left: 0;
+  width: 100%;
+  height: var(--d);
+  background: var(--verde-noche);
+  transform: rotateX(90deg);
+}
+
+.fichero__portaetiqueta {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 36%;
+  padding: 0.625rem 1rem;
+  border: 1px solid #8fb5a0;
+  color: var(--etiqueta);
+  text-align: center;
+}
+
+.fichero__portaetiqueta .mono:first-child {
+  font-size: 0.875rem;
+  letter-spacing: 0.24em;
+}
+
+.fichero__portaetiqueta .mono:last-child {
+  font-size: 0.625rem;
+  opacity: 0.8;
+}
+
+/* Hojas: papel grueso a distintas profundidades */
+.fichero__hojas {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.fichero__hoja {
+  position: absolute;
+  left: calc(var(--t) + 6px);
+  right: calc(var(--t) + 6px);
+  bottom: 0;
+  height: calc(var(--h) + var(--sobresale) + var(--dh, 0px));
+  background: var(--papel);
+  border-top: 2px solid var(--canto);
+  box-shadow: 0 -9px 14px -12px rgb(23 22 19 / 38%);
+  transform: translateZ(var(--z));
+}
+
+.fichero__hoja:nth-child(3n) {
+  background: var(--papel-2);
+}
+
+/* Los separadores sobresalen más y tienen su propio plano 3D,
+   así sus pestañas no quedan tapadas por las hojas de adelante. */
+.fichero__separador {
+  height: calc(var(--h) + var(--sobresale) + 26px);
+  background: var(--papel-sep);
+  border-top-color: #cdbfa6;
+  transform-style: preserve-3d;
+}
+
+.fichero__separador--activo {
+  transform: translateZ(var(--z)) translateY(-12px);
+}
+
+.fichero--abierto .fichero__separador:not(.fichero__separador--activo) {
+  background: var(--papel-2);
+}
+
+/* ── Pila plana: mobile y reduced motion. Misma información, sin profundidad. ── */
+@media (max-width: 760px), (prefers-reduced-motion: reduce) {
+  .fichero {
+    height: auto;
+    perspective: none;
+  }
+
+  .fichero__sombra {
+    left: 6%;
+    right: 6%;
+    bottom: -12px;
+  }
+
+  .fichero__objeto {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    padding: 12px 12px 0;
+    background: var(--verde-noche);
+    transform: none;
+    transform-style: flat;
+  }
+
+  .fichero__cajon,
+  .fichero--abierto .fichero__cajon {
+    position: relative;
+    inset: auto;
+    transform: none;
+    transform-style: flat;
+  }
+
+  .fichero__lado,
+  .fichero__canto-lado,
+  .fichero__canto-frente,
+  .fichero__trasera,
+  .fichero__piso,
+  .fichero__hoja:not(.fichero__separador) {
+    display: none;
+  }
+
+  .fichero__hojas {
+    position: relative;
+    inset: auto;
+    display: grid;
+    padding-top: 2.75rem;
+    transform-style: flat;
+  }
+
+  .fichero__separador {
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    height: 1.25rem;
+    transform: none;
+    transform-style: flat;
+  }
+
+  .fichero__separador ~ .fichero__separador {
+    margin-top: 2.75rem;
+  }
+
+  .fichero__separador--activo {
+    transform: none;
+  }
+
+  .fichero__frente {
+    position: relative;
+    inset: auto;
+    height: 5.5rem;
+    margin: 0 -12px;
+    transform: none;
+  }
+}
+
+/* Mobile con movimiento permitido: una leve inclinación fija, como en F */
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .fichero {
+    perspective: 900px;
+    perspective-origin: 50% 0%;
+  }
+
+  .fichero__objeto {
+    transform: rotateX(8deg);
+    transform-origin: 50% 100%;
+  }
+
+  .fichero__separador--activo {
+    transform: translateY(-6px);
+  }
+}

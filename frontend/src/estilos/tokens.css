@@ -10,7 +10,10 @@
   --tinta: #171613;        /* texto principal, filetes */
   --secundario: #5f5a51;   /* metadatos y etiquetas */
   --verde: #1f5a40;        /* único acento: acción principal y foco */
-  --verde-osc: #174532;    /* sombra sólida del botón */
+  --verde-osc: #174532;    /* sombra sólida del botón; lateral del fichero */
+  --verde-luz: #2b6a4d;    /* cantos iluminados del fichero */
+  --verde-noche: #0e2219;  /* interior del fichero */
+  --etiqueta: #dce8e0;     /* texto del portaetiqueta sobre verde */
   --error: #a3152f;        /* carmín: solo errores reales */
 
   /* Tipografía */

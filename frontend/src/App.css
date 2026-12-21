@@ -1,4 +1,4 @@
-/* Composición: portada a la izquierda, la hoja (lista o formulario) sobre la mesa. */
+/* Composición: portada a la izquierda; a la derecha el fichero y, debajo, la hoja (lista o formulario). */
 
 .escena {
   display: grid;
@@ -11,7 +11,13 @@
   padding: clamp(32px, 5vw, 64px) var(--margen);
 }
 
-.mesa {
+.principal {
+  display: grid;
+  gap: clamp(2rem, 4vw, 3.5rem);
+  min-width: 0;
+}
+
+.principal__hoja {
   display: grid;
   gap: 1.5rem;
   min-width: 0;
