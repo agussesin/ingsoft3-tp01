@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>C · Programa de mano · Exploración Reservas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    :root {
+      --bg: #FAF8F4;
+      --ink: #1C1B18;
+      --sec: #66625A;
+      --sec-invertido: #B9B4AA;
+      --line: #E2DED5;
+      --accent: #1F5A40;
+      --error: #A8261B;
+      --margin: clamp(16px, 5vw, 64px);
+      --serif: Newsreader, Georgia, serif;
+      --sans: Inter, system-ui, sans-serif;
+      --proto-ink: var(--sec);
+      --proto-line: var(--line);
+    }
+
+    body {
+      color: var(--ink);
+      background: var(--bg);
+      font: 400 1rem/1.55 var(--sans);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .pagina {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 0 clamp(16px, 2vw, 24px);
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 var(--margin);
+    }
+
+    .columna {
+      grid-column: 3 / -1;
+      max-width: 44rem;
+    }
+
+    /* Encabezado */
+    .encabezado {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1.5rem;
+      padding: clamp(48px, 8vw, 112px) 0 clamp(32px, 5vw, 56px);
+    }
+
+    .encabezado h1 {
+      font-family: var(--serif);
+      font-size: clamp(2.5rem, 7vw, 4.5rem);
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+    .encabezado .temporada {
+      margin-top: 0.75rem;
+      color: var(--sec);
+    }
+
+    nav {
+      display: flex;
+      gap: 1.25rem;
+    }
+
+    .enlace {
+      min-height: 44px;
+      padding: 0 0.125rem;
+      border: 0;
+      background: none;
+      font-weight: 500;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.3em;
+    }
+
+    .enlace:hover {
+      text-decoration-thickness: 2px;
+    }
+
+    .enlace.principal {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Agenda agrupada por día */
+    .dia + .dia {
+      margin-top: 3rem;
+    }
+
+    .dia h2 {
+      padding-bottom: 0.5rem;
+      font-family: var(--serif);
+      font-size: 1.375rem;
+      font-style: italic;
+      font-weight: 400;
+      color: var(--sec);
+      border-bottom: 1px solid var(--ink);
+    }
+
+    /* Interacción distintiva de C: la fila invertida */
+    .funcion {
+      display: grid;
+      grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+      grid-template-areas:
+        "hora lugar acciones"
+        ". detalle detalle";
+      align-items: baseline;
+      gap: 0.25rem 1.25rem;
+      margin: 0 -1rem;
+      padding: 1.125rem 1rem;
+      border-bottom: 1px solid var(--line);
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .funcion:hover,
+    .funcion:focus-within {
+      background: var(--ink);
+      color: var(--bg);
+      border-bottom-color: var(--ink);
+    }
+
+    .funcion:hover .detalle,
+    .funcion:focus-within .detalle {
+      color: var(--sec-invertido);
+    }
+
+    .funcion:focus-within :focus-visible {
+      outline-color: var(--bg);
+    }
+
+    .funcion .hora {
+      grid-area: hora;
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+    }
+
+    .funcion h3 {
+      grid-area: lugar;
+      font-family: var(--serif);
+      font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+      font-weight: 400;
+      line-height: 1.05;
+      letter-spacing: -0.015em;
+      overflow-wrap: anywhere;
+    }
+
+    .funcion .detalle {
+      grid-area: detalle;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 0.5rem;
+      color: var(--sec);
+    }
+
+    .funcion .detalle span[aria-hidden] {
+      opacity: 0.6;
+    }
+
+    .funcion .acciones {
+      grid-area: acciones;
+      display: flex;
+      gap: 1rem;
+    }
+
+    .funcion .enlace {
+      font-size: 0.9375rem;
+    }
+
+    /* Formulario */
+    .formulario h2 {
+      margin-bottom: 2rem;
+      font-family: var(--serif);
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 400;
+      line-height: 1.05;
+    }
+
+    .formulario form {
+      display: grid;
+      gap: 1.75rem;
+    }
+
+    .formulario label {
+      display: grid;
+      gap: 0.25rem;
+      font-weight: 500;
+    }
+
+    .formulario input {
+      width: 100%;
+      min-height: 48px;
+      padding: 0.5rem 0;
+      border: 0;
+      border-bottom: 1px solid var(--ink);
+      border-radius: 0;
+      background: transparent;
+      font-family: var(--serif);
+      font-size: 1.375rem;
+    }
+
+    .formulario input:focus-visible {
+      outline: none;
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: calc(0.5rem - 1px);
+    }
+
+    .acciones-form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .boton {
+      min-height: 48px;
+      padding: 0.75rem 1.5rem;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: var(--bg);
+      font-weight: 600;
+    }
+
+    .boton:hover {
+      background: var(--ink);
+      border-color: var(--ink);
+    }
+
+    /* Estados */
+    .estados {
+      margin-top: 5rem;
+      padding: 3rem 0 6rem;
+      border-top: 1px solid var(--ink);
+    }
+
+    .estados > h2 {
+      margin-bottom: 2rem;
+      font-family: var(--serif);
+      font-size: 1.375rem;
+      font-style: italic;
+      font-weight: 400;
+      color: var(--sec);
+    }
+
+    .estado + .estado {
+      margin-top: 2.5rem;
+    }
+
+    .estado .serif {
+      font-family: var(--serif);
+      font-size: 1.5rem;
+      line-height: 1.25;
+    }
+
+    .estado .serif.cursiva {
+      font-style: italic;
+    }
+
+    .estado .nota {
+      margin-top: 0.5rem;
+      color: var(--sec);
+      font-size: 0.9375rem;
+    }
+
+    .error {
+      padding-top: 0.75rem;
+      border-top: 2px solid var(--error);
+      color: var(--error);
+      font-weight: 500;
+    }
+
+    .estado-demo-label {
+      color: var(--sec);
+    }
+
+    @media (max-width: 900px) {
+      .columna { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 560px) {
+      .funcion {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "hora" "lugar" "detalle" "acciones";
+        gap: 0.25rem;
+      }
+
+      .funcion .acciones { margin-top: 0.5rem; gap: 1.5rem; }
+      nav { width: 100%; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <div class="proto-bar">
+    <a href="index.html">← Volver al selector</a>
+    <span class="proto-tag">Propuesta C · Programa de mano</span>
+    <span class="proto-note">Exploración estática · datos ficticios</span>
+  </div>
+
+  <div class="pagina">
+    <div class="columna">
+      <header class="encabezado">
+        <div>
+          <h1>Reservas</h1>
+          <p class="temporada">Temporada · 05 funciones</p>
+        </div>
+        <nav aria-label="Vistas">
+          <button class="enlace" type="button" data-ir="lista">Ver reservas</button>
+          <button class="enlace principal" type="button" data-ir="formulario">Nueva reserva</button>
+        </nav>
+      </header>
+
+      <main>
+        <section id="lista" aria-label="Próximas reservas">
+          <div class="dia">
+            <h2>Viernes 8 de enero</h2>
+            <article class="funcion">
+              <span class="hora">21:00</span>
+              <h3>Almacén Rivera</h3>
+              <p class="detalle"><span class="nombre">Lucía Ferreyra</span><span aria-hidden="true">·</span><span>2 personas</span></p>
+              <div class="acciones">
+                <button class="enlace" type="button" data-ir="formulario">Editar</button>
+                <button class="enlace" type="button">Eliminar</button>
+              </div>
+            </article>
+            <article class="funcion">
+              <span class="hora">22:30</span>
+              <h3>Terraza del Parque</h3>
+              <p class="detalle"><span class="nombre">Martín Ocampo</span><span aria-hidden="true">·</span><span>4 personas</span></p>
+              <div class="acciones">
+                <button class="enlace" type="button" data-ir="formulario">Editar</button>
+                <button class="enlace" type="button">Eliminar</button>
+              </div>
+            </article>
+          </div>
+
+          <div class="dia">
+            <h2>Sábado 9 de enero</h2>
+            <article class="funcion">
+              <span class="hora">13:00</span>
+              <h3>Bar Las Tipas</h3>
+              <p class="detalle"><span class="nombre">Sofía Quiroga</span><span aria-hidden="true">·</span><span>6 personas</span></p>
+              <div class="acciones">
+                <button class="enlace" type="button" data-ir="formulario">Editar</button>
+                <button class="enlace" type="button">Eliminar</button>
+              </div>
+            </article>
+          </div>
+
+          <div class="dia">
+            <h2>Domingo 10 de enero</h2>
+            <article class="funcion">
+              <span class="hora">18:30</span>
+              <h3>Sala de Lectura del Centro Cultural Norte</h3>
+              <p class="detalle"><span class="nombre">Tomás Herrera</span><span aria-hidden="true">·</span><span>1 persona</span></p>
+              <div class="acciones">
+                <button class="enlace" type="button" data-ir="formulario">Editar</button>
+                <button class="enlace" type="button">Eliminar</button>
+              </div>
+            </article>
+          </div>
+
+          <div class="dia">
+            <h2>Martes 12 de enero</h2>
+            <article class="funcion">
+              <span class="hora">20:00</span>
+              <h3>Cantina del Sur</h3>
+              <p class="detalle"><span class="nombre">Valentina Ríos</span><span aria-hidden="true">·</span><span>3 personas</span></p>
+              <div class="acciones">
+                <button class="enlace" type="button" data-ir="formulario">Editar</button>
+                <button class="enlace" type="button">Eliminar</button>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="formulario" id="formulario" aria-labelledby="titulo-form" hidden>
+          <h2 id="titulo-form" tabindex="-1">Nueva función</h2>
+          <form onsubmit="return false">
+            <label>Reserva a nombre de
+              <input name="nombreCliente" maxlength="100" required>
+            </label>
+            <label>Lugar
+              <input name="lugar" maxlength="100" required>
+            </label>
+            <label>Fecha y hora
+              <input type="datetime-local" name="fechaHora" required>
+            </label>
+            <label>Cantidad de personas
+              <input type="number" name="cantidadPersonas" min="1" max="20" value="1" required>
+            </label>
+            <div class="acciones-form">
+              <button class="boton" type="submit">Guardar reserva</button>
+              <button class="enlace" type="button" data-ir="lista">Cancelar</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="estados" aria-labelledby="titulo-estados">
+          <h2 id="titulo-estados">Estados de referencia</h2>
+
+          <div class="estado">
+            <span class="estado-demo-label">Carga · arranque en frío</span>
+            <p class="serif cursiva">Preparando el programa…</p>
+            <p class="nota">El servidor gratuito se está despertando. Puede tardar hasta un minuto.</p>
+          </div>
+
+          <div class="estado">
+            <span class="estado-demo-label">Vacío</span>
+            <p class="serif">Todavía no hay funciones en cartel.</p>
+            <p class="nota">Agregá la primera con Nueva reserva, arriba.</p>
+          </div>
+
+          <div class="estado">
+            <span class="estado-demo-label">Error (en la app: único role="alert")</span>
+            <p class="error">No se pudo guardar la reserva.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // C no anima el cambio de vista: solo alterna lista y formulario.
+    const vistas = { lista: document.getElementById('lista'), formulario: document.getElementById('formulario') }
+    document.querySelectorAll('[data-ir]').forEach((boton) => {
+      boton.addEventListener('click', () => {
+        const destino = boton.dataset.ir
+        Object.entries(vistas).forEach(([clave, vista]) => { vista.hidden = clave !== destino })
+        if (destino === 'formulario') document.getElementById('titulo-form').focus()
+      })
+    })
+  </script>
+</body>
+</html>

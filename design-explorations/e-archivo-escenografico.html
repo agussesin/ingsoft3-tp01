@@ -1,0 +1,1059 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>E · Archivo escenográfico · Exploración Reservas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    :root {
+      /* Roles de color (candidatos, no definitivos) */
+      --marfil: #F4EFE6;        /* fondo de la sala */
+      --papel: #FBF8F2;         /* fichas */
+      --papel-sep: #E9E1D2;     /* separadores de categoría */
+      --canto: #CFC7B8;         /* cantos de las fichas */
+      --tinta: #1C1B18;
+      --secundario: #615D55;
+      --verde: #1F5A40;         /* único acento: el frente del fichero y la acción principal */
+      --verde-canto: #174532;   /* espesor del frente */
+      --verde-noche: #10261C;   /* interior del cajón */
+      --etiqueta: #DCE8E0;      /* texto sobre el frente verde */
+      --error: #A8261B;
+
+      --serif: Newsreader, Georgia, serif;
+      --sans: Inter, system-ui, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+
+      /* Un solo motivo de movimiento: retirar una ficha. Misma curva en todo. */
+      --curva: cubic-bezier(0.2, 0, 0, 1);
+      --elevacion: -10px;
+
+      --margen: clamp(16px, 5vw, 64px);
+      --proto-ink: var(--secundario);
+      --proto-line: var(--canto);
+    }
+
+    body {
+      color: var(--tinta);
+      background: var(--marfil);
+      font: 400 1rem/1.55 var(--sans);
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--verde);
+      outline-offset: 3px;
+    }
+
+    .enlace {
+      min-height: 44px;
+      padding: 0 0.125rem;
+      border: 0;
+      background: none;
+      font-weight: 500;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.3em;
+    }
+
+    .enlace:hover { text-decoration-thickness: 2px; }
+
+    .boton {
+      min-height: 48px;
+      padding: 0.75rem 1.5rem;
+      border: 1px solid var(--verde);
+      border-radius: 0;
+      background: var(--verde);
+      color: var(--papel);
+      font-weight: 600;
+    }
+
+    .boton:hover {
+      background: var(--tinta);
+      border-color: var(--tinta);
+    }
+
+    /* ── Escena: portada + mesa ─────────────────── */
+    .escena {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: clamp(24px, 4vw, 64px);
+      max-width: 1320px;
+      min-height: calc(100svh - 46px);
+      margin: 0 auto;
+      padding: clamp(32px, 5vw, 64px) var(--margen);
+    }
+
+    .portada {
+      align-self: center;
+    }
+
+    .portada h1 {
+      margin-top: 1.25rem;
+      font-family: var(--serif);
+      font-size: clamp(3.5rem, 9vw, 7.5rem);
+      font-weight: 400;
+      line-height: 0.9;
+      letter-spacing: -0.03em;
+    }
+
+    .lema {
+      margin-top: 1.25rem;
+      font-family: var(--serif);
+      font-size: clamp(1.25rem, 2.2vw, 1.625rem);
+      font-style: italic;
+      color: var(--secundario);
+    }
+
+    .acciones-portada {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem 1.5rem;
+      margin-top: 2.5rem;
+    }
+
+    .pista {
+      margin-top: 2rem;
+      color: var(--secundario);
+    }
+
+    .mesa {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      min-height: 36rem;
+    }
+
+    /* ── Despliegue de fichas de lugar ─────────── */
+    .despliegue {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: end;
+      gap: 0.75rem;
+      min-height: 15rem;
+      padding-bottom: 1.5rem;
+    }
+
+    .despliegue .vacio-despliegue {
+      grid-column: 1 / -1;
+      align-self: end;
+      color: var(--secundario);
+    }
+
+    .lugar {
+      display: grid;
+      gap: 0.25rem;
+      min-height: 7rem;
+      padding: 0.875rem 1rem 0.75rem;
+      border: 1px solid var(--canto);
+      border-top-color: var(--tinta);
+      border-radius: 0;
+      background: var(--papel);
+      text-align: left;
+      transition: transform 200ms var(--curva), opacity 200ms var(--curva);
+    }
+
+    .lugar:hover,
+    .lugar:focus-visible {
+      transform: translateY(-4px);
+    }
+
+    .lugar .nombre-lugar {
+      font-family: var(--serif);
+      font-size: 1.5rem;
+      line-height: 1.1;
+      overflow-wrap: anywhere;
+    }
+
+    .lugar .mono { color: var(--secundario); }
+
+    .despliegue.atenuado .lugar { opacity: 0.3; }
+    .lugar.extraida { visibility: hidden; }
+
+    /* ── El fichero ────────────────────────────── */
+    .fichero {
+      position: relative;
+      width: 100%;
+      max-width: 620px;
+      margin-left: auto;
+      aspect-ratio: 16 / 11;
+      transform-origin: 50% 100%;
+      transition: transform 240ms var(--curva) 60ms;
+    }
+
+    .fichero.abierto { transform: scale(1.02); }
+
+    /* línea de la mesa sobre la que apoya el fichero */
+    .fichero::after {
+      content: "";
+      position: absolute;
+      left: -6%;
+      right: -6%;
+      bottom: -1px;
+      height: 1px;
+      background: var(--tinta);
+    }
+
+    .interior {
+      position: absolute;
+      inset: 16% 3% 0 3%;
+      background: var(--verde-noche);
+    }
+
+    .relleno {
+      position: absolute;
+      left: 7%;
+      right: 7%;
+      bottom: 0;
+      top: calc(10% + var(--i) * 1.85%);
+      z-index: var(--i);
+      background: var(--papel);
+      border: 1px solid var(--canto);
+    }
+
+    .categorias {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .categoria {
+      position: absolute;
+      left: 7%;
+      right: 7%;
+      bottom: 0;
+      top: calc(10% + var(--i) * 1.85%);
+      z-index: var(--i);
+      pointer-events: none;
+      transition: transform 180ms var(--curva);
+    }
+
+    .categoria .carta {
+      position: absolute;
+      inset: 0;
+      background: var(--papel-sep);
+      border: 1px solid var(--canto);
+      transition: opacity 200ms var(--curva) 60ms;
+    }
+
+    .pestana {
+      position: absolute;
+      bottom: calc(100% - 1px);
+      left: calc(2% + var(--k) * 24.5%);
+      width: 23%;
+      min-height: 38px;
+      padding: 0.5rem 0.625rem 0.375rem;
+      border: 1px solid var(--canto);
+      border-bottom: 0;
+      border-radius: 0;
+      background: var(--papel-sep);
+      color: var(--tinta);
+      text-align: left;
+      pointer-events: auto;
+      transition: background-color 200ms var(--curva) 60ms, color 200ms var(--curva) 60ms;
+    }
+
+    .pestana:hover { background: var(--papel); }
+
+    .categoria.activa { transform: translateY(var(--elevacion)); }
+    .categoria.activa .pestana { background: var(--papel); border-color: var(--tinta); }
+
+    .fichero.abierto .categoria:not(.activa) .carta { opacity: 0.55; }
+    .fichero.abierto .categoria:not(.activa) .pestana {
+      background: var(--marfil);
+      color: var(--secundario);
+    }
+
+    .frente {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 46%;
+      z-index: 50;
+      display: grid;
+      place-items: center;
+      background: var(--verde);
+      border-top: 8px solid var(--verde-canto);
+    }
+
+    .portaetiqueta {
+      display: grid;
+      gap: 0.125rem;
+      min-width: 34%;
+      padding: 0.625rem 1rem;
+      border: 1px solid #8FB5A0;
+      color: var(--etiqueta);
+      text-align: center;
+    }
+
+    .portaetiqueta .mono:last-child { opacity: 0.8; font-size: 0.6875rem; }
+
+    /* ── Panel: la ficha extraída ──────────────── */
+    .panel {
+      position: absolute;
+      /* cubre también el fichero acercado (scale 1.02) */
+      inset: 0 -8px 0 -8px;
+      z-index: 200;
+      overflow: auto;
+      overscroll-behavior: contain;
+      background: var(--papel);
+      border: 1px solid var(--tinta);
+      transform-origin: top left;
+    }
+
+    .panel .contenido {
+      display: grid;
+      gap: 1.5rem;
+      padding: 1.25rem clamp(1rem, 3vw, 2rem) 2rem;
+    }
+
+    .ruta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.25rem 0.5rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--canto);
+    }
+
+    .ruta .enlace { min-height: 36px; font-size: 0.875rem; }
+    .ruta .sep { color: var(--secundario); }
+    .ruta [aria-current] { font-size: 0.875rem; color: var(--secundario); }
+
+    .cabecera-panel h2 {
+      margin-top: 0.375rem;
+      font-family: var(--serif);
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 400;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      overflow-wrap: anywhere;
+    }
+
+    .cabecera-panel h2:focus { outline: none; }
+    .cabecera-panel .mono { color: var(--secundario); }
+
+    .lista-reservas { display: grid; border-top: 1px solid var(--tinta); }
+
+    .reserva {
+      display: grid;
+      grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+      grid-template-areas:
+        "num lugar acciones"
+        "num datos datos";
+      gap: 0.25rem 1.25rem;
+      padding: 1rem 0;
+      border-bottom: 1px solid var(--canto);
+    }
+
+    .reserva .num { grid-area: num; padding-top: 0.25rem; color: var(--secundario); }
+    .reserva h3 {
+      grid-area: lugar;
+      font-family: var(--serif);
+      font-size: 1.5rem;
+      font-weight: 400;
+      line-height: 1.15;
+    }
+
+    .reserva dl {
+      grid-area: datos;
+      display: grid;
+      grid-template-columns: 7rem 4rem minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: 0.5rem 1.25rem;
+    }
+
+    .reserva dl div { display: grid; min-width: 0; }
+    .reserva dt { color: var(--secundario); }
+    .reserva dd { overflow-wrap: anywhere; }
+    .reserva dd.mono-valor { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .reserva .acciones { grid-area: acciones; display: flex; gap: 1rem; }
+
+    .vacio-lugar {
+      padding: 1.5rem 0;
+      border-top: 1px solid var(--tinta);
+    }
+
+    .vacio-lugar .serif {
+      font-family: var(--serif);
+      font-size: 1.375rem;
+    }
+
+    .vacio-lugar .nota { margin-top: 0.375rem; color: var(--secundario); }
+
+    /* Formulario como ficha en blanco */
+    .form-ficha { display: grid; gap: 1.5rem; }
+
+    .campos {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
+
+    .campos label {
+      display: grid;
+      gap: 0.25rem;
+      min-width: 0;
+      font-size: 0.9375rem;
+      font-weight: 500;
+    }
+
+    .campos input,
+    .campos select {
+      width: 100%;
+      min-width: 0;
+      min-height: 48px;
+      padding: 0.5rem 0;
+      border: 0;
+      border-bottom: 1px solid var(--tinta);
+      border-radius: 0;
+      background: transparent;
+      font-family: var(--serif);
+      font-size: 1.375rem;
+    }
+
+    .campos input:focus-visible,
+    .campos select:focus-visible {
+      outline: none;
+      border-bottom: 2px solid var(--verde);
+      padding-bottom: calc(0.5rem - 1px);
+    }
+
+    .nota-proto { color: var(--secundario); }
+
+    .alerta {
+      padding: 0.75rem 1rem;
+      border-top: 2px solid var(--error);
+      background: var(--marfil);
+      color: var(--error);
+      font-weight: 500;
+    }
+
+    .acciones-form { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; }
+
+    /* ── Estados de referencia ─────────────────── */
+    .estados {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 3rem var(--margen) 6rem;
+    }
+
+    .estados-interior {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2rem;
+      padding-top: 2.5rem;
+      border-top: 1px solid var(--tinta);
+    }
+
+    .estados h2 {
+      grid-column: 1 / -1;
+      font-family: var(--serif);
+      font-size: 1.375rem;
+      font-style: italic;
+      font-weight: 400;
+      color: var(--secundario);
+    }
+
+    .estado-demo-label { color: var(--secundario); }
+
+    .muestra {
+      padding: 1.25rem;
+      background: var(--papel);
+      border: 1px solid var(--canto);
+    }
+
+    .muestra .serif { font-family: var(--serif); font-size: 1.375rem; line-height: 1.25; }
+    .muestra .nota { margin-top: 0.5rem; color: var(--secundario); font-size: 0.9375rem; }
+    .muestra.error { border-top: 2px solid var(--error); }
+    .muestra.error .mono, .muestra.error p:last-child { color: var(--error); }
+    .muestra.error p:last-child { margin-top: 0.25rem; font-weight: 500; }
+
+    .fichas-carga { display: grid; margin-bottom: 1rem; }
+    .fichas-carga span { height: 0.75rem; border: 1px solid var(--canto); border-bottom: 0; background: var(--papel-sep); }
+    .fichas-carga span:nth-child(2) { margin: 0 4%; }
+    .fichas-carga span:nth-child(3) { margin: 0 8%; border-bottom: 1px solid var(--canto); }
+
+    /* ── Mobile: el fichero se vuelve una pila vertical ── */
+    @media (max-width: 760px) {
+      :root { --elevacion: -6px; }
+
+      .escena { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+      .mesa { min-height: 0; justify-content: flex-start; }
+      .fichero { order: 1; aspect-ratio: auto; max-width: none; padding: 12px 12px 0; background: var(--verde-noche); }
+      .fichero.abierto { transform: none; }
+      .fichero::after { left: 0; right: 0; }
+      .despliegue { order: 2; grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 1.25rem 0 0; }
+      .interior, .relleno { display: none; }
+
+      .categorias { display: grid; gap: 0; padding-top: 2.75rem; }
+
+      .categoria {
+        position: relative;
+        left: auto;
+        right: auto;
+        top: auto;
+        bottom: auto;
+        height: 1.25rem;
+        z-index: auto;
+        margin-top: -0.5rem;
+      }
+
+      .categoria + .categoria { margin-top: 2.25rem; }
+
+      .pestana {
+        left: calc(var(--k) * 6%);
+        width: auto;
+        min-width: 58%;
+        min-height: 44px;
+        font-size: 0.8125rem;
+      }
+
+      .frente { position: relative; height: 5.5rem; margin: 0 -12px; }
+
+      .panel {
+        position: fixed;
+        inset: 0;
+        border: 0;
+      }
+
+      .reserva {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "num" "lugar" "datos" "acciones";
+      }
+
+      .reserva dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .reserva .acciones { margin-top: 0.5rem; gap: 1.5rem; }
+      .campos { grid-template-columns: minmax(0, 1fr); }
+      .estados-interior { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    /* ── Reduced motion: estados directos, sin elevación ni acercamiento ── */
+    @media (prefers-reduced-motion: reduce) {
+      .fichero.abierto,
+      .categoria.activa,
+      .lugar:hover,
+      .lugar:focus-visible { transform: none; }
+
+      .categoria.activa .pestana { box-shadow: inset 0 3px 0 var(--verde); }
+      .lugar:hover, .lugar:focus-visible { border-color: var(--tinta); }
+    }
+  </style>
+</head>
+<body>
+  <div class="proto-bar">
+    <a href="index.html">← Volver al selector</a>
+    <span class="proto-tag">Propuesta E · Archivo escenográfico</span>
+    <span class="proto-note">Exploración estática · datos ficticios</span>
+  </div>
+
+  <main class="escena">
+    <section class="portada" aria-labelledby="titulo">
+      <p class="mono">Archivo / Reservas</p>
+      <h1 id="titulo">Reservas</h1>
+      <p class="lema">Cada lugar, en su sitio.</p>
+      <div class="acciones-portada">
+        <button class="boton" type="button" id="nueva">Nueva reserva</button>
+        <button class="enlace" type="button" id="ver">Ver reservas</button>
+      </div>
+      <p class="pista mono">Elegí una categoría en el fichero · Esc vuelve un nivel</p>
+    </section>
+
+    <section class="mesa" aria-label="Fichero de lugares">
+      <div class="despliegue" id="despliegue" aria-live="off">
+        <p class="vacio-despliegue mono">Retirá una categoría para ver sus lugares</p>
+      </div>
+
+      <div class="fichero" id="fichero">
+        <div class="interior" aria-hidden="true"></div>
+        <div aria-hidden="true" id="relleno"></div>
+        <ul class="categorias" aria-label="Categorías">
+          <li class="categoria" style="--i:3; --k:0" data-cat="restaurantes">
+            <span class="carta" aria-hidden="true"></span>
+            <button class="pestana mono" type="button" aria-expanded="false" aria-controls="despliegue">Restaurantes</button>
+          </li>
+          <li class="categoria" style="--i:8; --k:1" data-cat="coworking">
+            <span class="carta" aria-hidden="true"></span>
+            <button class="pestana mono" type="button" aria-expanded="false" aria-controls="despliegue">Coworking</button>
+          </li>
+          <li class="categoria" style="--i:13; --k:2" data-cat="cultura">
+            <span class="carta" aria-hidden="true"></span>
+            <button class="pestana mono" type="button" aria-expanded="false" aria-controls="despliegue">Cultura y eventos</button>
+          </li>
+          <li class="categoria" style="--i:18; --k:3" data-cat="bienestar">
+            <span class="carta" aria-hidden="true"></span>
+            <button class="pestana mono" type="button" aria-expanded="false" aria-controls="despliegue">Bienestar</button>
+          </li>
+        </ul>
+        <div class="frente" id="frente" aria-hidden="true">
+          <div class="portaetiqueta">
+            <span class="mono">Reservas</span>
+            <span class="mono">A — Z · 2027</span>
+          </div>
+        </div>
+      </div>
+
+      <section class="panel" id="panel" hidden aria-labelledby="panel-titulo">
+        <div class="contenido" id="panel-contenido"></div>
+      </section>
+    </section>
+  </main>
+
+  <section class="estados" aria-labelledby="titulo-estados">
+    <div class="estados-interior">
+      <h2 id="titulo-estados">Estados de referencia</h2>
+
+      <div>
+        <span class="estado-demo-label">Carga · arranque en frío</span>
+        <div class="muestra">
+          <div class="fichas-carga" aria-hidden="true"><span></span><span></span><span></span></div>
+          <p class="mono">Abriendo el fichero · 00:14</p>
+          <p class="nota">El servidor gratuito se está despertando. Puede tardar hasta un minuto.</p>
+        </div>
+      </div>
+
+      <div>
+        <span class="estado-demo-label">Vacío</span>
+        <div class="muestra">
+          <p class="serif">El fichero todavía está vacío.</p>
+          <p class="nota">Agregá la primera ficha con Nueva reserva.</p>
+        </div>
+      </div>
+
+      <div>
+        <span class="estado-demo-label">Error (en la app: único role="alert")</span>
+        <div class="muestra error">
+          <p class="mono">Error</p>
+          <p>No se pudo guardar la reserva.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // ── Datos ficticios ───────────────────────────────────────────
+    const categorias = {
+      restaurantes: { nombre: 'Restaurantes', lugares: [
+        { nombre: 'Almacén Rivera', reservas: [
+          { nombre: 'Lucía Ferreyra', fecha: '2027-01-08T21:00', personas: 2 },
+          { nombre: 'Joaquín Sosa', fecha: '2027-01-15T20:30', personas: 5 },
+        ] },
+        { nombre: 'Terraza del Parque', reservas: [
+          { nombre: 'Martín Ocampo', fecha: '2027-01-08T22:30', personas: 4 },
+        ] },
+        { nombre: 'Bar Las Tipas', reservas: [
+          { nombre: 'Sofía Quiroga', fecha: '2027-01-09T13:00', personas: 6 },
+          { nombre: 'Ana Belén Torres', fecha: '2027-01-11T21:15', personas: 2 },
+        ] },
+        { nombre: 'Café de la Estación', reservas: [] },
+      ] },
+      coworking: { nombre: 'Coworking', lugares: [
+        { nombre: 'Mesa Común Güemes', reservas: [
+          { nombre: 'Bruno Aguirre', fecha: '2027-01-07T09:00', personas: 1 },
+          { nombre: 'Carla Medina', fecha: '2027-01-07T14:00', personas: 3 },
+        ] },
+        { nombre: 'Estudio Nueve', reservas: [
+          { nombre: 'Equipo Norte', fecha: '2027-01-12T10:00', personas: 8 },
+        ] },
+        { nombre: 'La Planta Alta', reservas: [
+          { nombre: 'Diego Paz', fecha: '2027-01-14T11:30', personas: 2 },
+        ] },
+      ] },
+      cultura: { nombre: 'Cultura y eventos', lugares: [
+        { nombre: 'Sala de Lectura del Centro Cultural Norte', reservas: [
+          { nombre: 'Tomás Herrera', fecha: '2027-01-10T18:30', personas: 1 },
+        ] },
+        { nombre: 'Teatro del Pasaje', reservas: [
+          { nombre: 'Valentina Ríos', fecha: '2027-01-12T20:00', personas: 3 },
+          { nombre: 'Mariano Funes', fecha: '2027-01-16T21:00', personas: 2 },
+        ] },
+        { nombre: 'Galería Vidrio', reservas: [
+          { nombre: 'Paula Rey', fecha: '2027-01-13T17:00', personas: 4 },
+        ] },
+      ] },
+      bienestar: { nombre: 'Bienestar', lugares: [
+        { nombre: 'Casa de Baños del Sur', reservas: [
+          { nombre: 'Inés Robledo', fecha: '2027-01-09T10:00', personas: 2 },
+        ] },
+        { nombre: 'Estudio de Yoga Ombú', reservas: [
+          { nombre: 'Camila Duarte', fecha: '2027-01-08T08:00', personas: 1 },
+          { nombre: 'Federico Lunes', fecha: '2027-01-10T08:00', personas: 1 },
+        ] },
+        { nombre: 'Sauna Pinar', reservas: [
+          { nombre: 'Rocío Vera', fecha: '2027-01-17T19:00', personas: 3 },
+        ] },
+      ] },
+    }
+
+    // ── Utilidades ────────────────────────────────────────────────
+    const $ = (id) => document.getElementById(id)
+    const dos = (n) => String(n).padStart(2, '0')
+    const personas = (n) => `${n} ${n === 1 ? 'persona' : 'personas'}`
+    const cuenta = (n) => `${dos(n)} ${n === 1 ? 'reserva' : 'reservas'}`
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+    const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)')
+    const mobile = matchMedia('(max-width: 760px)')
+    const CURVA = 'cubic-bezier(0.2, 0, 0, 1)'
+
+    function fecha(iso) {
+      const d = new Date(iso)
+      const dia = d.toLocaleDateString('es-AR', { weekday: 'short' }).replace('.', '')
+      return `${dia} ${dos(d.getDate())}.${dos(d.getMonth() + 1)}`
+    }
+
+    function hora(iso) {
+      const d = new Date(iso)
+      return `${dos(d.getHours())}:${dos(d.getMinutes())}`
+    }
+
+    const animar = (el, frames, opciones) => sinMovimiento.matches
+      ? Promise.resolve()
+      : el.animate(frames, { easing: CURVA, ...opciones }).finished.catch(() => {})
+
+    // ── Estado ────────────────────────────────────────────────────
+    const fichero = $('fichero')
+    const despliegue = $('despliegue')
+    const panel = $('panel')
+    const contenido = $('panel-contenido')
+    let activa = null          // clave de la categoría abierta
+    let panelInfo = null       // { modo, cat, li, origen }
+    let editando = null        // { cat, li, ri }
+
+    // Relleno: muchas fichas de papel entre los separadores
+    $('relleno').append(...Array.from({ length: 22 }, (_, i) => {
+      const ficha = document.createElement('span')
+      ficha.className = 'relleno'
+      ficha.style.setProperty('--i', i)
+      return ficha
+    }))
+
+    // ── Categorías: retirar del fichero ───────────────────────────
+    function tarjetaLugar(cat, lugar, li) {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'lugar'
+      b.dataset.cat = cat
+      b.dataset.li = li
+      b.innerHTML = `<span class="mono">Lugar ${dos(li + 1)}</span>
+        <span class="nombre-lugar">${esc(lugar.nombre)}</span>
+        <span class="mono">${cuenta(lugar.reservas.length)}</span>`
+      return b
+    }
+
+    function dibujarLugares(cat) {
+      const tarjetas = categorias[cat].lugares.map((l, i) => tarjetaLugar(cat, l, i))
+      despliegue.replaceChildren(...tarjetas)
+      return tarjetas
+    }
+
+    async function abrirCategoria(cat, { enfocar = true } = {}) {
+      if (panelInfo) await cerrarPanel({ enfocar: false })
+      if (activa === cat) { cerrarCategoria(); return }
+
+      if (activa) {
+        await Promise.all([...despliegue.children].map((el) =>
+          animar(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' })))
+      }
+
+      activa = cat
+      fichero.classList.add('abierto')
+      document.querySelectorAll('.categoria').forEach((li) => {
+        const esta = li.dataset.cat === cat
+        li.classList.toggle('activa', esta)
+        li.querySelector('.pestana').setAttribute('aria-expanded', String(esta))
+      })
+
+      // Fichas que salen del fichero: 75 ms entre una y otra (50 ms en mobile)
+      const tarjetas = dibujarLugares(cat)
+      const paso = mobile.matches ? 50 : 75
+      const recorrido = mobile.matches ? 8 : 48
+      const animaciones = tarjetas.map((t, i) => animar(t,
+        [{ opacity: 0, transform: `translateY(${recorrido}px) scale(0.98)` }, { opacity: 1, transform: 'none' }],
+        { duration: 320, delay: 200 + i * paso, fill: 'backwards' }))
+
+      if (enfocar) {
+        await Promise.all(animaciones)
+        tarjetas[0]?.focus()
+      }
+    }
+
+    function cerrarCategoria() {
+      const anterior = activa
+      activa = null
+      fichero.classList.remove('abierto')
+      document.querySelectorAll('.categoria').forEach((li) => {
+        li.classList.remove('activa')
+        li.querySelector('.pestana').setAttribute('aria-expanded', 'false')
+      })
+      const hint = document.createElement('p')
+      hint.className = 'vacio-despliegue mono'
+      hint.textContent = 'Retirá una categoría para ver sus lugares'
+      despliegue.replaceChildren(hint)
+      if (anterior) document.querySelector(`[data-cat="${anterior}"] .pestana`).focus()
+    }
+
+    document.querySelectorAll('.categoria').forEach((li) => {
+      li.querySelector('.pestana').addEventListener('click', () => abrirCategoria(li.dataset.cat))
+    })
+
+    // ── Panel: la ficha extraída al frente ────────────────────────
+    async function abrirPanel(info) {
+      panelInfo = info
+      dibujarPanel()
+      panel.hidden = false
+      despliegue.classList.add('atenuado')
+      info.origen?.classList?.add('extraida')
+
+      if (!sinMovimiento.matches && info.origen) {
+        const a = info.origen.getBoundingClientRect()
+        const b = panel.getBoundingClientRect()
+        const dx = a.left - b.left
+        const dy = a.top - b.top
+        const sx = a.width / b.width
+        const sy = a.height / b.height
+        const mitad = (v, fin) => v + (fin - v) * 0.4
+        panel.animate([
+          { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.6 },
+          { transform: `translate(${mitad(dx, 0)}px, ${mitad(dy, 0) - 24}px) scale(${mitad(sx, 1)}, ${mitad(sy, 1)})`, opacity: 1, offset: 0.35 },
+          { transform: 'none', opacity: 1 },
+        ], { duration: 420, easing: CURVA })
+        contenido.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: 240, fill: 'backwards', easing: CURVA })
+      }
+
+      $('panel-titulo').focus()
+    }
+
+    async function cerrarPanel({ enfocar = true } = {}) {
+      if (!panelInfo) return
+      const { origen, volver } = panelInfo
+      if (!sinMovimiento.matches && origen && origen.isConnected) {
+        const a = origen.getBoundingClientRect()
+        const b = panel.getBoundingClientRect()
+        await animar(panel, [
+          { transform: 'none', opacity: 1 },
+          { transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${a.height / b.height})`, opacity: 0.4 },
+        ], { duration: 300 })
+      }
+      panel.hidden = true
+      panelInfo = null
+      editando = null
+      despliegue.classList.remove('atenuado')
+      despliegue.querySelectorAll('.extraida').forEach((el) => el.classList.remove('extraida'))
+      origen?.classList?.remove('extraida')
+      const destino = volver || origen
+      if (enfocar && destino?.isConnected) destino.focus()
+    }
+
+    function ruta(extra) {
+      return `<nav class="ruta" aria-label="Ruta">
+        <button class="enlace" type="button" data-accion="fichero">← Fichero</button>
+        ${extra}
+      </nav>`
+    }
+
+    function articuloReserva(r, i, lugarNombre, lugarVisible, refs) {
+      return `<article class="reserva">
+        <span class="num mono">Ficha ${dos(i + 1)}</span>
+        <h3 class="${lugarVisible ? '' : 'sr-only'}">${esc(lugarNombre)}</h3>
+        <dl>
+          <div><dt class="mono">Fecha</dt><dd class="mono-valor">${fecha(r.fecha)}</dd></div>
+          <div><dt class="mono">Hora</dt><dd class="mono-valor">${hora(r.fecha)}</dd></div>
+          <div><dt class="mono">A nombre de</dt><dd>${esc(r.nombre)}</dd></div>
+          <div><dt class="mono">Personas</dt><dd>${personas(r.personas)}</dd></div>
+        </dl>
+        <div class="acciones">
+          <button class="enlace" type="button" data-accion="editar" ${refs}>Editar</button>
+          <button class="enlace" type="button" data-accion="eliminar" ${refs}>Eliminar</button>
+        </div>
+      </article>`
+    }
+
+    function dibujarPanel() {
+      const { modo, cat, li } = panelInfo
+
+      if (modo === 'lugar') {
+        const c = categorias[cat]
+        const lugar = c.lugares[li]
+        const ordenadas = lugar.reservas.map((r, ri) => ({ r, ri })).sort((a, b) => new Date(a.r.fecha) - new Date(b.r.fecha))
+        contenido.innerHTML = `${ruta(`<span class="sep" aria-hidden="true">/</span>
+            <button class="enlace" type="button" data-accion="categoria">${esc(c.nombre)}</button>
+            <span class="sep" aria-hidden="true">/</span>
+            <span aria-current="page">${esc(lugar.nombre)}</span>`)}
+          <header class="cabecera-panel">
+            <p class="mono">Lugar ${dos(li + 1)} · ${esc(c.nombre)} · ${cuenta(lugar.reservas.length)}</p>
+            <h2 id="panel-titulo" tabindex="-1">${esc(lugar.nombre)}</h2>
+          </header>
+          ${ordenadas.length
+            ? `<div class="lista-reservas">${ordenadas.map(({ r, ri }, i) => articuloReserva(r, i, lugar.nombre, false, `data-cat="${cat}" data-li="${li}" data-ri="${ri}"`)).join('')}</div>`
+            : `<div class="vacio-lugar"><p class="serif">Esta ficha todavía no tiene reservas.</p><p class="nota">Agregá la primera con Nueva reserva.</p></div>`}`
+      }
+
+      if (modo === 'todas') {
+        const todas = []
+        Object.entries(categorias).forEach(([c, datos]) => datos.lugares.forEach((l, lIdx) =>
+          l.reservas.forEach((r, ri) => todas.push({ r, lugar: l.nombre, refs: `data-cat="${c}" data-li="${lIdx}" data-ri="${ri}"` }))))
+        todas.sort((a, b) => new Date(a.r.fecha) - new Date(b.r.fecha))
+        contenido.innerHTML = `${ruta('<span class="sep" aria-hidden="true">/</span><span aria-current="page">Todas las reservas</span>')}
+          <header class="cabecera-panel">
+            <p class="mono">Archivo completo · ${cuenta(todas.length)}</p>
+            <h2 id="panel-titulo" tabindex="-1">Próximas reservas</h2>
+          </header>
+          <div class="lista-reservas">${todas.map((x, i) => articuloReserva(x.r, i, x.lugar, true, x.refs)).join('')}</div>`
+      }
+
+      if (modo === 'form') {
+        const base = editando ? categorias[editando.cat].lugares[editando.li] : null
+        const r = editando ? base.reservas[editando.ri] : null
+        const opciones = Object.entries(categorias).map(([c, d]) =>
+          `<option value="${c}" ${(editando ? editando.cat : activa) === c ? 'selected' : ''}>${d.nombre}</option>`).join('')
+        contenido.innerHTML = `${ruta(`<span class="sep" aria-hidden="true">/</span><span aria-current="page">${editando ? 'Editar ficha' : 'Ficha nueva'}</span>`)}
+          <header class="cabecera-panel">
+            <p class="mono">${editando ? 'En edición' : 'En blanco'} · Archivo / Reservas</p>
+            <h2 id="panel-titulo" tabindex="-1">${editando ? 'Editar reserva' : 'Crear reserva'}</h2>
+          </header>
+          <form class="form-ficha" id="form" novalidate>
+            <div class="campos">
+              <label>Reserva a nombre de
+                <input name="nombreCliente" maxlength="100" required value="${r ? esc(r.nombre) : ''}">
+              </label>
+              <label>Lugar
+                <input name="lugar" maxlength="100" required list="lugares" value="${base ? esc(base.nombre) : ''}">
+              </label>
+              <label>Fecha y hora
+                <input type="datetime-local" name="fechaHora" required value="${r ? r.fecha : ''}">
+              </label>
+              <label>Cantidad de personas
+                <input type="number" name="cantidadPersonas" min="1" max="20" required value="${r ? r.personas : 2}">
+              </label>
+              <label>Categoría
+                <select name="categoria">${opciones}</select>
+              </label>
+            </div>
+            <datalist id="lugares">${Object.values(categorias).flatMap((d) => d.lugares).map((l) => `<option value="${esc(l.nombre)}">`).join('')}</datalist>
+            <p class="nota-proto mono">Categoría: campo solo del prototipo. La API real no tiene categorías.</p>
+            <p class="alerta" id="alerta" role="alert" hidden>No se pudo guardar la reserva.</p>
+            <div class="acciones-form">
+              <button class="boton" type="submit">Guardar reserva</button>
+              <button class="enlace" type="button" data-accion="cancelar">Cancelar</button>
+            </div>
+          </form>`
+        $('form').addEventListener('submit', guardar)
+      }
+    }
+
+    function guardar(evento) {
+      evento.preventDefault()
+      const f = evento.target
+      if (!f.nombreCliente.value.trim() || !f.lugar.value.trim() || !f.fechaHora.value) {
+        $('alerta').hidden = false
+        return
+      }
+      if (editando) categorias[editando.cat].lugares[editando.li].reservas.splice(editando.ri, 1)
+      const cat = f.categoria.value
+      const nombreLugar = f.lugar.value.trim()
+      let li = categorias[cat].lugares.findIndex((l) => l.nombre.toLowerCase() === nombreLugar.toLowerCase())
+      if (li === -1) li = categorias[cat].lugares.push({ nombre: nombreLugar, reservas: [] }) - 1
+      categorias[cat].lugares[li].reservas.push({ nombre: f.nombreCliente.value, fecha: f.fechaHora.value, personas: Number(f.cantidadPersonas.value) })
+      editando = null
+
+      // La ficha guardada queda abierta en su lugar del fichero
+      const { origen, volver } = panelInfo
+      panelInfo = { modo: 'lugar', cat, li, origen, volver }
+      if (activa !== cat) {
+        activa = cat
+        fichero.classList.add('abierto')
+        document.querySelectorAll('.categoria').forEach((el) => {
+          el.classList.toggle('activa', el.dataset.cat === cat)
+          el.querySelector('.pestana').setAttribute('aria-expanded', String(el.dataset.cat === cat))
+        })
+      }
+      dibujarLugares(cat)
+      const tarjeta = despliegue.querySelector(`[data-li="${li}"]`)
+      tarjeta?.classList.add('extraida')
+      panelInfo.origen = tarjeta || origen
+      dibujarPanel()
+      $('panel-titulo').focus()
+    }
+
+    contenido.addEventListener('click', async (evento) => {
+      const boton = evento.target.closest('[data-accion]')
+      if (!boton) return
+      const { accion } = boton.dataset
+
+      if (accion === 'fichero') {
+        await cerrarPanel({ enfocar: false })
+        cerrarCategoria()
+        document.querySelector('.pestana').focus()
+      }
+      if (accion === 'categoria') await cerrarPanel()
+
+      if (accion === 'cancelar') {
+        editando = null
+        if (panelInfo.previo) {
+          panelInfo = panelInfo.previo
+          dibujarPanel()
+          $('panel-titulo').focus()
+        } else {
+          await cerrarPanel()
+        }
+      }
+
+      if (accion === 'editar') {
+        editando = { cat: boton.dataset.cat, li: Number(boton.dataset.li), ri: Number(boton.dataset.ri) }
+        panelInfo = { ...panelInfo, modo: 'form', previo: { ...panelInfo } }
+        dibujarPanel()
+        $('form').nombreCliente.focus()
+      }
+
+      if (accion === 'eliminar' && window.confirm('¿Querés eliminar esta reserva?')) {
+        categorias[boton.dataset.cat].lugares[Number(boton.dataset.li)].reservas.splice(Number(boton.dataset.ri), 1)
+        if (activa) {
+          dibujarLugares(activa)
+          const tarjeta = panelInfo.modo === 'lugar' ? despliegue.querySelector(`[data-li="${panelInfo.li}"]`) : null
+          if (tarjeta) { tarjeta.classList.add('extraida'); panelInfo.origen = tarjeta }
+        }
+        dibujarPanel()
+        $('panel-titulo').focus()
+      }
+    })
+
+    despliegue.addEventListener('click', (evento) => {
+      const tarjeta = evento.target.closest('.lugar')
+      if (!tarjeta || panelInfo) return
+      abrirPanel({ modo: 'lugar', cat: tarjeta.dataset.cat, li: Number(tarjeta.dataset.li), origen: tarjeta })
+    })
+
+    $('nueva').addEventListener('click', async () => {
+      if (panelInfo) await cerrarPanel({ enfocar: false })
+      editando = null
+      abrirPanel({ modo: 'form', origen: $('frente'), volver: $('nueva') })
+      $('form').nombreCliente.focus()
+    })
+
+    $('ver').addEventListener('click', async () => {
+      if (panelInfo) await cerrarPanel({ enfocar: false })
+      abrirPanel({ modo: 'todas', origen: $('frente'), volver: $('ver') })
+    })
+
+    // Esc vuelve un nivel: ficha → categoría → fichero cerrado
+    document.addEventListener('keydown', (evento) => {
+      if (evento.key !== 'Escape') return
+      if (panelInfo) cerrarPanel()
+      else if (activa) cerrarCategoria()
+    })
+  </script>
+</body>
+</html>

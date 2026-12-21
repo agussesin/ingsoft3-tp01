@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A · Índice · Exploración Reservas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    :root {
+      --bg: #F2EFE8;
+      --ink: #151412;
+      --sec: #5E5A53;
+      --line: #D6D1C7;
+      --accent: #C8320F;
+      --margin: clamp(16px, 5vw, 64px);
+      --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+      --sans: Archivo, system-ui, sans-serif;
+      --proto-ink: var(--ink);
+      --proto-line: var(--line);
+    }
+
+    body {
+      color: var(--ink);
+      background: var(--bg);
+      font: 400 1rem/1.5 var(--sans);
+      font-stretch: 100%;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-size: 0.8125rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .shell {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 var(--margin);
+    }
+
+    /* Encabezado */
+    .encabezado {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 1.5rem;
+      padding: clamp(40px, 7vw, 88px) 0 clamp(24px, 4vw, 40px);
+      border-bottom: 1px solid var(--ink);
+    }
+
+    .encabezado h1 {
+      font-size: clamp(3.5rem, 14vw, 10rem);
+      font-weight: 800;
+      font-stretch: 62%;
+      line-height: 0.82;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+    }
+
+    .encabezado .meta {
+      margin-top: 1.25rem;
+      color: var(--sec);
+    }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: flex-end;
+    }
+
+    .boton {
+      min-height: 44px;
+      padding: 0.625rem 1.125rem;
+      border: 1px solid var(--ink);
+      background: transparent;
+      font-weight: 600;
+      font-stretch: 100%;
+      text-decoration: none;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+
+    .boton:hover {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .boton.principal {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .boton.principal:hover {
+      background: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .texto {
+      min-height: 44px;
+      padding: 0 0.25rem;
+      border: 0;
+      background: none;
+      font-weight: 500;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.25em;
+    }
+
+    .texto:hover {
+      text-decoration-thickness: 3px;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 3px;
+    }
+
+    .titulo-vista:focus {
+      outline: none;
+    }
+
+    /* Agenda como índice */
+    .vista {
+      padding: clamp(32px, 5vw, 56px) 0 64px;
+    }
+
+    .titulo-vista {
+      margin-bottom: 1.25rem;
+      color: var(--sec);
+      font-weight: 500;
+    }
+
+    .fila {
+      display: grid;
+      grid-template-columns: 2.75rem 9.5rem minmax(0, 1fr) minmax(0, 13rem) 6.5rem 9.5rem;
+      align-items: baseline;
+      gap: 0 1.25rem;
+      padding: 1rem 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .fila.columnas {
+      padding: 0 0 0.625rem;
+      color: var(--sec);
+      border-bottom-color: var(--ink);
+    }
+
+    .fila .num,
+    .fila .fecha {
+      font-family: var(--mono);
+      font-size: 0.8125rem;
+      letter-spacing: 0.04em;
+    }
+
+    .fila .num {
+      color: var(--sec);
+    }
+
+    .fila.proxima .num {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .fila h3 {
+      font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+      font-weight: 700;
+      font-stretch: 70%;
+      line-height: 1;
+      letter-spacing: -0.01em;
+      text-transform: uppercase;
+      overflow-wrap: anywhere;
+    }
+
+    .fila .acciones {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.75rem;
+    }
+
+    /* Formulario */
+    .formulario {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 0 1.25rem;
+    }
+
+    .formulario form {
+      grid-column: 3 / span 6;
+      display: grid;
+      gap: 1.75rem;
+    }
+
+    .campo label {
+      display: grid;
+      grid-template-columns: 2.75rem minmax(0, 1fr);
+      gap: 0.25rem 0;
+      font-weight: 500;
+    }
+
+    .campo .n {
+      grid-row: span 2;
+      padding-top: 0.2rem;
+      font-family: var(--mono);
+      font-size: 0.8125rem;
+      color: var(--sec);
+    }
+
+    .campo input {
+      width: 100%;
+      min-height: 48px;
+      padding: 0.5rem 0;
+      border: 0;
+      border-bottom: 1px solid var(--ink);
+      border-radius: 0;
+      background: transparent;
+      font-size: 1.25rem;
+    }
+
+    .campo input:focus-visible {
+      outline: none;
+      border-bottom-width: 3px;
+      padding-bottom: calc(0.5rem - 2px);
+    }
+
+    .acciones-form {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: flex-end;
+      padding-top: 0.5rem;
+    }
+
+    /* Estados */
+    .estados {
+      padding: 48px 0 96px;
+      border-top: 1px solid var(--ink);
+    }
+
+    .estados h2 {
+      margin-bottom: 2rem;
+      color: var(--sec);
+      font-weight: 500;
+    }
+
+    .estados-grilla {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2.5rem 1.25rem;
+    }
+
+    .hairline {
+      height: 1px;
+      margin: 1.25rem 0;
+      background: var(--line);
+    }
+
+    .carga .mono {
+      color: var(--sec);
+    }
+
+    .carga p + p {
+      margin-top: 0.75rem;
+      font-size: 0.9375rem;
+      color: var(--sec);
+    }
+
+    .vacio .grande {
+      font-size: clamp(2.5rem, 6vw, 4rem);
+      font-weight: 800;
+      font-stretch: 62%;
+      line-height: 0.9;
+      text-transform: uppercase;
+    }
+
+    .vacio p + p {
+      margin-top: 0.75rem;
+      color: var(--sec);
+    }
+
+    .error {
+      padding: 1rem 1.25rem;
+      border-left: 4px solid var(--accent);
+      background: #FFFFFF;
+    }
+
+    .error .mono {
+      display: block;
+      margin-bottom: 0.25rem;
+      font-weight: 500;
+    }
+
+    /* Láminas: capa del cambio de vista */
+    .laminas {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      pointer-events: none;
+    }
+
+    .laminas span {
+      background: var(--ink);
+      transform: scaleY(0);
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .fila {
+        grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+        grid-template-areas:
+          "num fecha personas"
+          ". lugar lugar"
+          ". nombre nombre"
+          ". acciones acciones";
+        gap: 0.375rem 1rem;
+      }
+
+      .fila .num { grid-area: num; }
+      .fila .fecha { grid-area: fecha; }
+      .fila h3 { grid-area: lugar; }
+      .fila .nombre { grid-area: nombre; }
+      .fila .personas { grid-area: personas; font-family: var(--mono); font-size: 0.8125rem; }
+      .fila .acciones { grid-area: acciones; justify-content: flex-start; }
+      .fila.columnas { display: none; }
+
+      .formulario form { grid-column: 1 / -1; }
+      .estados-grilla { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .encabezado { grid-template-columns: 1fr; }
+      nav { justify-content: stretch; }
+      nav .boton { flex: 1 1 auto; }
+      .fila { grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 0.375rem 0.75rem; }
+      .campo label { grid-template-columns: 2rem minmax(0, 1fr); }
+      .acciones-form { flex-direction: column-reverse; }
+    }
+  </style>
+</head>
+<body>
+  <div class="proto-bar">
+    <a href="index.html">← Volver al selector</a>
+    <span class="proto-tag">Propuesta A · Índice</span>
+    <span class="proto-note">Exploración estática · datos ficticios</span>
+  </div>
+
+  <div class="shell">
+    <header class="encabezado">
+      <div>
+        <h1>Agenda</h1>
+        <p class="meta mono">[05 reservas] · próxima 08.01 21:00</p>
+      </div>
+      <nav aria-label="Vistas">
+        <button class="boton" type="button" data-ir="lista">Ver reservas</button>
+        <button class="boton principal" type="button" data-ir="formulario">Nueva reserva</button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="vista" id="lista" aria-labelledby="titulo-lista">
+        <h2 class="titulo-vista mono" id="titulo-lista" tabindex="-1">Próximas reservas</h2>
+
+        <div class="fila columnas mono" aria-hidden="true">
+          <span>N.º</span><span>Fecha</span><span>Lugar</span><span>A nombre de</span><span>Personas</span><span></span>
+        </div>
+
+        <article class="fila proxima">
+          <span class="num">01</span>
+          <span class="fecha">08.01.27 21:00</span>
+          <h3>Almacén Rivera</h3>
+          <p class="nombre">Lucía Ferreyra</p>
+          <p class="personas">2 personas</p>
+          <div class="acciones">
+            <button class="texto" type="button" data-ir="formulario">Editar</button>
+            <button class="texto" type="button">Eliminar</button>
+          </div>
+        </article>
+
+        <article class="fila">
+          <span class="num">02</span>
+          <span class="fecha">08.01.27 22:30</span>
+          <h3>Terraza del Parque</h3>
+          <p class="nombre">Martín Ocampo</p>
+          <p class="personas">4 personas</p>
+          <div class="acciones">
+            <button class="texto" type="button" data-ir="formulario">Editar</button>
+            <button class="texto" type="button">Eliminar</button>
+          </div>
+        </article>
+
+        <article class="fila">
+          <span class="num">03</span>
+          <span class="fecha">09.01.27 13:00</span>
+          <h3>Bar Las Tipas</h3>
+          <p class="nombre">Sofía Quiroga</p>
+          <p class="personas">6 personas</p>
+          <div class="acciones">
+            <button class="texto" type="button" data-ir="formulario">Editar</button>
+            <button class="texto" type="button">Eliminar</button>
+          </div>
+        </article>
+
+        <article class="fila">
+          <span class="num">04</span>
+          <span class="fecha">10.01.27 18:30</span>
+          <h3>Sala de Lectura del Centro Cultural Norte</h3>
+          <p class="nombre">Tomás Herrera</p>
+          <p class="personas">1 persona</p>
+          <div class="acciones">
+            <button class="texto" type="button" data-ir="formulario">Editar</button>
+            <button class="texto" type="button">Eliminar</button>
+          </div>
+        </article>
+
+        <article class="fila">
+          <span class="num">05</span>
+          <span class="fecha">12.01.27 20:00</span>
+          <h3>Cantina del Sur</h3>
+          <p class="nombre">Valentina Ríos</p>
+          <p class="personas">3 personas</p>
+          <div class="acciones">
+            <button class="texto" type="button" data-ir="formulario">Editar</button>
+            <button class="texto" type="button">Eliminar</button>
+          </div>
+        </article>
+      </section>
+
+      <section class="vista formulario" id="formulario" aria-labelledby="titulo-form" hidden>
+        <form onsubmit="return false">
+          <h2 class="titulo-vista mono" id="titulo-form" tabindex="-1">Crear reserva</h2>
+
+          <div class="campo">
+            <label><span class="n" aria-hidden="true">01</span>Reserva a nombre de
+              <input name="nombreCliente" maxlength="100" required>
+            </label>
+          </div>
+          <div class="campo">
+            <label><span class="n" aria-hidden="true">02</span>Lugar
+              <input name="lugar" maxlength="100" required>
+            </label>
+          </div>
+          <div class="campo">
+            <label><span class="n" aria-hidden="true">03</span>Fecha y hora
+              <input type="datetime-local" name="fechaHora" required>
+            </label>
+          </div>
+          <div class="campo">
+            <label><span class="n" aria-hidden="true">04</span>Cantidad de personas
+              <input type="number" name="cantidadPersonas" min="1" max="20" value="1" required>
+            </label>
+          </div>
+
+          <div class="acciones-form">
+            <button class="boton" type="button" data-ir="lista">Cancelar</button>
+            <button class="boton principal" type="submit">Guardar reserva</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="estados" aria-labelledby="titulo-estados">
+        <h2 class="mono" id="titulo-estados">Estados de referencia</h2>
+        <div class="estados-grilla">
+          <div class="carga">
+            <span class="estado-demo-label">Carga · arranque en frío</span>
+            <div class="hairline"></div>
+            <div class="hairline"></div>
+            <div class="hairline"></div>
+            <p class="mono">Conectando con el servidor · 00:14</p>
+            <p>El servidor gratuito se está despertando. Puede tardar hasta un minuto.</p>
+          </div>
+
+          <div class="vacio">
+            <span class="estado-demo-label">Vacío</span>
+            <p class="grande">[00 reservas]</p>
+            <p>Creá la primera con Nueva reserva, arriba a la derecha.</p>
+          </div>
+
+          <div>
+            <span class="estado-demo-label">Error (en la app: único role="alert")</span>
+            <div class="error">
+              <span class="mono">Error</span>
+              <p>No se pudo guardar la reserva.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="laminas" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+
+  <script>
+    // Interacción distintiva de A: cambio de vista por láminas.
+    const vistas = { lista: document.getElementById('lista'), formulario: document.getElementById('formulario') }
+    const laminas = [...document.querySelectorAll('.laminas span')]
+    const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)')
+    let enCurso = false
+
+    function mostrar(nombre) {
+      Object.entries(vistas).forEach(([clave, vista]) => { vista.hidden = clave !== nombre })
+      vistas[nombre].querySelector('.titulo-vista').focus()
+    }
+
+    function cubrir(origen, desde, hasta) {
+      return Promise.all(laminas.map((lamina, i) => lamina.animate(
+        [{ transform: `scaleY(${desde})`, transformOrigin: origen }, { transform: `scaleY(${hasta})`, transformOrigin: origen }],
+        { duration: 130, delay: i * 25, easing: 'cubic-bezier(0.7, 0, 0.3, 1)', fill: 'forwards' },
+      ).finished))
+    }
+
+    async function irA(nombre) {
+      if (vistas[nombre].hidden === false || enCurso) return
+      if (sinMovimiento.matches) { mostrar(nombre); return }
+      enCurso = true
+      await cubrir('bottom', 0, 1)
+      mostrar(nombre)
+      await cubrir('top', 1, 0)
+      enCurso = false
+    }
+
+    document.querySelectorAll('[data-ir]').forEach((boton) => {
+      boton.addEventListener('click', () => irA(boton.dataset.ir))
+    })
+  </script>
+</body>
+</html>

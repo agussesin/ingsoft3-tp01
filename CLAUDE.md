@@ -1,0 +1,80 @@
+# CLAUDE.md
+
+## Objetivo actual
+
+Transformar el frontend de Reservas en una pieza visual fuerte para portfolio,
+sin romper funcionalidad, API ni tests. Rama de trabajo: `feat/cinematic-reservas-redesign`.
+
+## Stack y arquitectura
+
+- **Frontend:** React 19 + Vite (`frontend/`). Lógica pura en `src/reservas.js` y `src/api.js`
+  (con tests Vitest, coverage mínimo 80% sobre esos dos archivos). UI en `src/App.jsx`.
+- **Backend:** .NET 8 Web API (`backend/`), CRUD en `/api/reservas` + `/health`.
+- **Base de datos:** PostgreSQL con Entity Framework Core.
+- **Proxy:** el front siempre llama a `/api/...` con rutas relativas; Vite (dev) y Nginx (Docker/Render) redirigen al backend.
+- **Entrega:** Docker, GitHub Actions (tests → QA → integración → E2E → Prod), Render + Neon vía Terraform.
+- **Observabilidad:** Sentry en backend y frontend (`src/main.jsx`).
+
+## No modificar
+
+- `backend/**`
+- Contrato de la API: rutas, métodos, campos (`nombreCliente`, `lugar`, `fechaHora`, `cantidadPersonas`) y formato ISO de fechas.
+- Rutas relativas `/api/reservas` en el frontend.
+- Docker (`Dockerfile`, `docker-compose*.yml`), Nginx (`default.conf.template`), `vite.config.js`.
+- CI (`.github/**`) e infraestructura (`infra/**`).
+
+## Contrato de los tests E2E (`frontend/e2e/reservas.spec.js`)
+
+Los E2E solo corren tras mergear a `main`, contra QA. Romperlos no se detecta en el PR.
+
+- **Botones** (nombre accesible exacto, uno solo visible por nombre en la página, salvo los de cada tarjeta):
+  `Nueva reserva`, `Ver reservas`, `Guardar reserva`, `Editar`, `Eliminar`.
+- **Campos** (`<label>` con texto exacto): `Reserva a nombre de`, `Lugar`, `Fecha y hora`, `Cantidad de personas`.
+  Mantener inputs nativos `datetime-local` y `number` (el test usa `.fill()`).
+- **Cada reserva** se renderiza como `<article>`.
+- **El lugar** es un heading dentro del article.
+- **El nombre del cliente** está en un elemento propio cuyo texto es exactamente el nombre.
+- **Borrado** confirmado con `window.confirm` (el test acepta un dialog nativo).
+- **Errores** con `role="alert"`, un solo alert a la vez. Al fallar el guardado, el texto debe ser
+  exactamente `No se pudo guardar la reserva.` No validar en cliente nombres compuestos solo por espacios.
+- **Cantidad de personas** visible en la tarjeta como texto (`1 persona`, `4 personas`), vía `textoPersonas()`.
+
+## Forma de trabajo
+
+- Avanzar en cambios pequeños y verificables.
+- Explicar cada decisión.
+- Mostrar el plan antes de editar y esperar aprobación.
+- No hacer commit ni push sin autorización explícita.
+- No agregar dependencias sin consultarlo (si se agregan, actualizar `package-lock.json`: CI y Docker usan `npm ci`).
+
+## Validación del frontend
+
+Desde `frontend/`:
+
+```bash
+npm test -- --coverage
+npm run lint
+npm run build
+```
+
+## Principios visuales
+
+**Minimalismo editorial con personalidad.** No maximalismo ni acumulación de efectos.
+
+- Composición limpia y mucho espacio negativo.
+- Tipografía expresiva como principal recurso de identidad.
+- Un único color de acento.
+- **Una** interacción distintiva y memorable, no varias.
+- Movimiento selectivo, nunca constante.
+- **Regla de competencia:** si dos efectos compiten por la atención, se elige uno.
+- **Reservas** debe sentirse más calmo y usable que el portfolio. El **portfolio** admite más
+  experimentación, pero el contenido y los proyectos siempre son protagonistas.
+- Límite de carga visual: [Click to Keep](https://clicktokeep.com/) es una referencia
+  parcialmente negativa. Sirve para detectar recursos originales y también marca hasta dónde
+  no queremos llegar en densidad de efectos.
+- Evitar el aspecto genérico de SaaS (dashboards de plantilla, gradientes azules por defecto, cards idénticas).
+- Priorizar una dirección editorial: jerarquía tipográfica, composición y ritmo.
+- Accesibilidad: contraste suficiente, foco visible, HTML semántico.
+- Responsive desde 320px.
+- Respetar `prefers-reduced-motion`.
+- Todavía **no** están definidos el nombre, la plantilla, los colores ni la identidad final: no fijarlos sin aprobación.

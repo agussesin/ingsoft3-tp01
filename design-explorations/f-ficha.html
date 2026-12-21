@@ -1,0 +1,1375 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SITIO · Archivo de reservas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    /* F · SITIO — pasada de identidad y motion sobre el flujo aprobado de E.
+       Exploración, no código de producción. */
+    :root {
+      --marfil: #F2ECE1;        /* sala */
+      --papel: #FBF8F1;         /* fichas */
+      --papel-2: #F6F1E7;       /* papel grueso, segunda tirada */
+      --papel-sep: #E8DFCD;     /* separadores */
+      --canto: #D9D0BF;         /* canto del papel */
+      --tinta: #171613;
+      --secundario: #5F5A51;
+      --verde: #1F5A40;         /* acento: el objeto y la acción principal */
+      --verde-luz: #2B6A4D;     /* cantos superiores iluminados */
+      --verde-osc: #174532;     /* lateral en sombra */
+      --verde-noche: #0E2219;   /* interior */
+      --etiqueta: #DCE8E0;
+      --carmin: #A3152F;        /* SOLO sellos de estado */
+      --error: #A3152F;
+
+      --serif: Newsreader, Georgia, serif;
+      --sans: Inter, system-ui, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+
+      /* Un único motivo de movimiento: retirar y devolver una ficha. */
+      --curva: cubic-bezier(0.2, 0, 0, 1);
+      --sombra-ficha: 0 1px 0 rgba(23, 22, 19, 0.06), 0 14px 28px -16px rgba(23, 22, 19, 0.42), 0 4px 8px -6px rgba(23, 22, 19, 0.18);
+
+      /* Geometría del fichero 3D */
+      --w: clamp(380px, min(40vw, 60svh), 560px);
+      --h: calc(var(--w) * 0.34);
+      --d: calc(var(--w) * 0.74);
+      --t: 12px;
+      --sobresale: calc(var(--w) * 0.15);
+
+      --margen: clamp(16px, 5vw, 64px);
+      --proto-ink: var(--secundario);
+      --proto-line: var(--canto);
+    }
+
+    body {
+      color: var(--tinta);
+      background: var(--marfil);
+      font: 400 1rem/1.55 var(--sans);
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--verde);
+      outline-offset: 3px;
+    }
+
+    .enlace {
+      min-height: 44px;
+      padding: 0 0.125rem;
+      border: 0;
+      background: none;
+      font-weight: 500;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.3em;
+    }
+
+    .enlace:hover { text-decoration-thickness: 2px; }
+
+    .boton {
+      min-height: 48px;
+      padding: 0.75rem 1.5rem;
+      border: 0;
+      border-radius: 0;
+      background: var(--verde);
+      color: var(--papel);
+      font-weight: 600;
+      box-shadow: 0 2px 0 var(--verde-osc);
+      transition: transform 160ms var(--curva), box-shadow 160ms var(--curva);
+    }
+
+    .boton:hover { transform: translateY(-1px); box-shadow: 0 3px 0 var(--verde-osc); }
+    .boton:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--verde-osc); }
+
+    /* ── Escena ─────────────────────────────────── */
+    .escena {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: clamp(24px, 4vw, 72px);
+      max-width: 1360px;
+      min-height: calc(100svh - 46px);
+      margin: 0 auto;
+      padding: clamp(32px, 5vw, 64px) var(--margen);
+    }
+
+    /* Lockup de marca */
+    .portada { align-self: center; }
+
+    .registro { color: var(--secundario); }
+
+    .marca {
+      display: grid;
+      gap: 0.875rem;
+      margin-top: 1.5rem;
+      font-weight: 400;
+    }
+
+    .marca-nombre {
+      font-family: var(--serif);
+      font-size: clamp(4.5rem, 11vw, 9.5rem);
+      font-weight: 400;
+      line-height: 0.82;
+      letter-spacing: 0.01em;
+    }
+
+    .marca-descriptor {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-family: var(--mono);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .marca-descriptor::before {
+      content: "";
+      width: 2.5rem;
+      height: 2px;
+      background: var(--tinta);
+    }
+
+    .lema {
+      margin-top: 2.25rem;
+      max-width: 18ch;
+      font-family: var(--serif);
+      font-size: clamp(1.625rem, 2.8vw, 2.25rem);
+      font-style: italic;
+      line-height: 1.1;
+      color: var(--tinta);
+    }
+
+    .acciones-portada {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem 1.5rem;
+      margin-top: 2.5rem;
+    }
+
+    .pista { margin-top: 2rem; color: var(--secundario); }
+
+    .mesa {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      min-height: 40rem;
+      padding-top: 0.5rem;
+    }
+
+    /* ── Fichas de lugar: salen del fichero, superpuestas ── */
+    .despliegue {
+      position: relative;
+      z-index: 3;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: end;
+      min-height: 17rem;
+      /* las fichas quedan por encima de las pestañas para poder cambiar de categoría */
+      margin-bottom: 4.5rem;
+      padding: 0 1.5rem 0.5rem;
+      perspective: 1200px;
+      perspective-origin: 50% 140%;
+    }
+
+    .despliegue .vacio-despliegue {
+      grid-column: 1 / -1;
+      align-self: end;
+      justify-self: center;
+      margin-bottom: 7rem;
+      color: var(--secundario);
+    }
+
+    .lugar {
+      position: relative;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas:
+        "num codigo"
+        "nombre nombre"
+        "pie pie";
+      gap: 0.25rem 1rem;
+      min-height: 8.5rem;
+      padding: 1rem 1.375rem 0.875rem;
+      border: 0;
+      border-top: 3px solid var(--canto);
+      border-radius: 0;
+      background: var(--papel);
+      box-shadow: var(--sombra-ficha);
+      text-align: left;
+      transform: translate(var(--dx), var(--dy)) rotate(var(--r));
+      transition: transform 260ms var(--curva), box-shadow 260ms var(--curva), opacity 200ms var(--curva);
+    }
+
+    .lugar:nth-child(even) { background: var(--papel-2); }
+
+    .lugar:hover,
+    .lugar:focus-visible {
+      z-index: 5;
+      transform: translate(var(--dx), calc(var(--dy) - 10px)) rotate(0deg);
+      box-shadow: 0 1px 0 rgba(23, 22, 19, 0.06), 0 24px 40px -18px rgba(23, 22, 19, 0.5);
+    }
+
+    .lugar .num {
+      grid-area: num;
+      font-family: var(--serif);
+      font-size: 3.25rem;
+      font-weight: 300;
+      line-height: 0.85;
+      letter-spacing: -0.03em;
+      font-variant-numeric: lining-nums;
+    }
+
+    .lugar .codigo {
+      grid-area: codigo;
+      justify-self: end;
+      display: grid;
+      justify-items: end;
+      gap: 0.125rem;
+      color: var(--secundario);
+      font-size: 0.6875rem;
+    }
+
+    .lugar .nombre-lugar {
+      grid-area: nombre;
+      margin-top: 0.5rem;
+      font-family: var(--serif);
+      font-size: 1.625rem;
+      line-height: 1.05;
+      letter-spacing: -0.01em;
+      overflow-wrap: anywhere;
+    }
+
+    .lugar .pie {
+      grid-area: pie;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.25rem 1rem;
+      margin-top: 0.5rem;
+      color: var(--secundario);
+      font-size: 0.6875rem;
+    }
+
+    .despliegue.atenuado .lugar { opacity: 0.35; }
+    .lugar.extraida { visibility: hidden; }
+
+    /* ── El fichero: objeto 3D en CSS ───────────── */
+    .escenario {
+      position: relative;
+      z-index: 1;
+      height: calc(var(--w) * 0.6);
+      perspective: 1800px;
+      perspective-origin: 50% -20%;
+    }
+
+    .sombra-suelo {
+      position: absolute;
+      left: 16%;
+      right: 6%;
+      bottom: calc(var(--w) * 0.035);
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(23, 22, 19, 0.32);
+      filter: blur(18px);
+    }
+
+    .objeto {
+      position: absolute;
+      left: 50%;
+      bottom: calc(var(--w) * 0.07);
+      width: var(--w);
+      height: var(--h);
+      margin-left: calc(var(--w) / -2);
+      transform-style: preserve-3d;
+      transform: rotateX(-13deg) rotateY(-17deg);
+      transition: transform 700ms var(--curva);
+    }
+
+    .cajon {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+      transition: transform 380ms var(--curva) 60ms;
+    }
+
+    .objeto.abierto .cajon { transform: translateZ(36px) translateY(-4px); }
+
+    .cara { position: absolute; }
+
+    .frente {
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: var(--verde);
+      transform: translateZ(calc(var(--d) / 2));
+      box-shadow: inset 0 -8px 0 rgba(0, 0, 0, 0.12);
+    }
+
+    .canto-frente {
+      left: 0;
+      width: 100%;
+      top: calc(var(--t) / -2);
+      height: var(--t);
+      background: var(--verde-luz);
+      transform: translateZ(calc(var(--d) / 2 - var(--t) / 2)) rotateX(90deg);
+    }
+
+    .lado {
+      top: 0;
+      height: 100%;
+      width: var(--d);
+      left: calc((var(--w) - var(--d)) / 2);
+    }
+
+    .lado.der { background: var(--verde-osc); transform: rotateY(90deg) translateZ(calc(var(--w) / 2)); }
+    .lado.izq { background: var(--verde-noche); transform: rotateY(-90deg) translateZ(calc(var(--w) / 2)); }
+
+    .canto-lado {
+      top: calc(var(--t) / -2);
+      height: var(--t);
+      width: var(--d);
+      left: calc((var(--w) - var(--d)) / 2);
+      background: var(--verde-luz);
+    }
+
+    .canto-lado.der { transform: rotateY(90deg) translateZ(calc(var(--w) / 2 - var(--t) / 2)) rotateX(90deg); }
+    .canto-lado.izq { transform: rotateY(-90deg) translateZ(calc(var(--w) / 2 - var(--t) / 2)) rotateX(90deg); }
+
+    .trasera {
+      inset: 0;
+      background: var(--verde-noche);
+      transform: translateZ(calc(var(--d) / -2));
+    }
+
+    .piso {
+      left: 0;
+      width: 100%;
+      top: calc(var(--h) - var(--d) / 2);
+      height: var(--d);
+      background: var(--verde-noche);
+      transform: rotateX(90deg);
+    }
+
+    .portaetiqueta {
+      display: grid;
+      gap: 0.125rem;
+      min-width: 36%;
+      padding: 0.625rem 1rem;
+      border: 1px solid #8FB5A0;
+      color: var(--etiqueta);
+      text-align: center;
+    }
+
+    .portaetiqueta .mono:first-child { font-size: 0.875rem; letter-spacing: 0.24em; }
+    .portaetiqueta .mono:last-child { opacity: 0.8; font-size: 0.625rem; }
+
+    /* Hojas: papel grueso a distintas profundidades */
+    .hojas { position: absolute; inset: 0; transform-style: preserve-3d; }
+
+    .hoja {
+      position: absolute;
+      left: calc(var(--t) + 6px);
+      right: calc(var(--t) + 6px);
+      bottom: 0;
+      height: calc(var(--h) + var(--sobresale) + var(--dh, 0px));
+      background: var(--papel);
+      border-top: 2px solid var(--canto);
+      box-shadow: 0 -9px 14px -12px rgba(23, 22, 19, 0.38);
+      transform: translateZ(var(--z));
+      transition: transform 240ms var(--curva);
+    }
+
+    .hoja:nth-child(3n) { background: var(--papel-2); }
+
+    /* Los separadores sobresalen más que las hojas y tienen su propio plano 3D,
+       así sus pestañas no quedan tapadas por las hojas de adelante. */
+    .hoja.separador {
+      transform-style: preserve-3d;
+      height: calc(var(--h) + var(--sobresale) + 26px);
+      background: var(--papel-sep);
+      border-top-color: #CDBFA6;
+    }
+
+    .pestana {
+      position: absolute;
+      bottom: calc(100% - 1px);
+      left: calc(1% + var(--k) * 25.5%);
+      width: 22%;
+      min-height: 40px;
+      padding: 0.5rem 0.625rem 0.375rem;
+      border: 0;
+      border-radius: 2px 2px 0 0;
+      background: var(--papel-sep);
+      color: var(--tinta);
+      text-align: left;
+      font-size: 0.6875rem;
+      box-shadow: 0 -6px 12px -10px rgba(23, 22, 19, 0.4);
+      transform: translateZ(1px);
+      transition: background-color 220ms var(--curva) 60ms, color 220ms var(--curva) 60ms;
+    }
+
+    .pestana .n { display: block; color: var(--secundario); font-size: 0.625rem; }
+    .pestana:hover { background: var(--papel); }
+
+    .separador.activa { transform: translateZ(var(--z)) translateY(-12px); }
+    .separador.activa .pestana { background: var(--papel); }
+
+    .objeto.abierto .separador:not(.activa) .pestana { background: var(--papel-2); color: var(--secundario); }
+    .objeto.abierto .separador:not(.activa) { background: var(--papel-2); }
+
+    /* ── Panel: la misma ficha, extraída y expandida ── */
+    .panel {
+      position: absolute;
+      top: 2.5rem;
+      left: -0.5rem;
+      right: 2%;
+      bottom: calc(var(--w) * 0.27);
+      z-index: 200;
+      transform-origin: top left;
+    }
+
+    .lengueta {
+      position: absolute;
+      bottom: calc(100% - 1px);
+      left: 1.5rem;
+      padding: 0.5rem 0.875rem 0.375rem;
+      background: var(--papel);
+      color: var(--secundario);
+      box-shadow: 0 -6px 12px -10px rgba(23, 22, 19, 0.35);
+    }
+
+    .hoja-panel {
+      height: 100%;
+      overflow: auto;
+      overscroll-behavior: contain;
+      background: var(--papel);
+      border-top: 3px solid var(--canto);
+      box-shadow: 0 1px 0 rgba(23, 22, 19, 0.06), 0 40px 70px -36px rgba(23, 22, 19, 0.55), 0 14px 24px -16px rgba(23, 22, 19, 0.3);
+    }
+
+    .panel .contenido {
+      display: grid;
+      gap: 1.75rem;
+      padding: 1.25rem clamp(1rem, 3vw, 2.25rem) 2.25rem;
+    }
+
+    .ruta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.25rem 0.5rem;
+    }
+
+    .ruta .enlace { min-height: 36px; font-size: 0.875rem; }
+    .ruta .sep { color: var(--secundario); }
+    .ruta [aria-current] { font-size: 0.875rem; color: var(--secundario); }
+
+    .cabecera-panel {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: end;
+      gap: 0.25rem 1.5rem;
+    }
+
+    .cabecera-panel .num-grande {
+      grid-row: span 2;
+      font-family: var(--serif);
+      font-size: clamp(4.5rem, 8vw, 7rem);
+      font-weight: 300;
+      line-height: 0.8;
+      letter-spacing: -0.04em;
+    }
+
+    .cabecera-panel .mono { color: var(--secundario); }
+
+    .cabecera-panel h2 {
+      font-family: var(--serif);
+      font-size: clamp(2rem, 4vw, 3.25rem);
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      overflow-wrap: anywhere;
+    }
+
+    .cabecera-panel h2:focus { outline: none; }
+
+    .lista-reservas {
+      display: grid;
+      gap: 0.5rem;
+      padding-top: 1.25rem;
+      border-top: 2px solid var(--tinta);
+    }
+
+    .reserva {
+      display: grid;
+      grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+      grid-template-areas:
+        "hora lugar sello"
+        "hora datos datos"
+        "hora acciones acciones";
+      gap: 0.25rem 1.5rem;
+      padding: 1rem 1.25rem;
+      background: var(--papel-2);
+    }
+
+    .reserva:nth-child(even) { background: transparent; }
+
+    .reserva .hora-grande {
+      grid-area: hora;
+      display: grid;
+      align-content: start;
+      gap: 0.25rem;
+    }
+
+    .reserva .hora-grande .mono { color: var(--secundario); }
+
+    .reserva .hora-grande strong {
+      font-family: var(--serif);
+      font-size: 2rem;
+      font-weight: 400;
+      line-height: 1;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    .reserva h3 {
+      grid-area: lugar;
+      align-self: end;
+      font-family: var(--serif);
+      font-size: 1.375rem;
+      font-weight: 400;
+      line-height: 1.15;
+    }
+
+    .reserva dl {
+      grid-area: datos;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem 1.75rem;
+    }
+
+    .reserva dl div { display: grid; min-width: 0; }
+    .reserva dt { color: var(--secundario); font-size: 0.6875rem; }
+    .reserva dd { overflow-wrap: anywhere; }
+    .reserva .acciones { grid-area: acciones; display: flex; gap: 1.25rem; }
+
+    /* Sello: el único rojo de la interfaz */
+    .sello {
+      grid-area: sello;
+      align-self: start;
+      justify-self: end;
+      padding: 0.25rem 0.5rem;
+      border: 1.5px solid currentColor;
+      font-size: 0.625rem;
+      letter-spacing: 0.14em;
+      transform: rotate(-3deg);
+    }
+
+    .sello.confirmada { color: var(--carmin); }
+    .sello.pendiente { color: var(--secundario); border-style: dashed; transform: none; }
+
+    .vacio-lugar { padding: 1.5rem 0; border-top: 2px solid var(--tinta); }
+    .vacio-lugar .serif { font-family: var(--serif); font-size: 1.625rem; }
+    .vacio-lugar .nota { margin-top: 0.375rem; color: var(--secundario); }
+
+    /* Formulario: ficha en blanco */
+    .form-ficha { display: grid; gap: 1.5rem; }
+
+    .campos {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
+
+    .campos label {
+      display: grid;
+      gap: 0.25rem;
+      min-width: 0;
+      font-size: 0.9375rem;
+      font-weight: 500;
+    }
+
+    .campos input,
+    .campos select {
+      width: 100%;
+      min-width: 0;
+      min-height: 48px;
+      padding: 0.5rem 0;
+      border: 0;
+      border-bottom: 1px solid var(--tinta);
+      border-radius: 0;
+      background: transparent;
+      font-family: var(--serif);
+      font-size: 1.375rem;
+    }
+
+    .campos input:focus-visible,
+    .campos select:focus-visible {
+      outline: none;
+      border-bottom: 2px solid var(--verde);
+      padding-bottom: calc(0.5rem - 1px);
+    }
+
+    .nota-proto { color: var(--secundario); }
+
+    .alerta {
+      padding: 0.75rem 1rem;
+      border-left: 3px solid var(--error);
+      background: var(--papel-2);
+      color: var(--error);
+      font-weight: 500;
+    }
+
+    .acciones-form { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; }
+
+    /* ── Estados de referencia ─────────────────── */
+    .estados {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 3rem var(--margen) 6rem;
+    }
+
+    .estados-interior {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2rem;
+      padding-top: 2.5rem;
+      border-top: 2px solid var(--tinta);
+    }
+
+    .estados h2 {
+      grid-column: 1 / -1;
+      font-family: var(--serif);
+      font-size: 1.5rem;
+      font-style: italic;
+      font-weight: 400;
+      color: var(--secundario);
+    }
+
+    .estado-demo-label { color: var(--secundario); }
+
+    .muestra {
+      padding: 1.25rem;
+      background: var(--papel);
+      border-top: 3px solid var(--canto);
+      box-shadow: var(--sombra-ficha);
+    }
+
+    .muestra .serif { font-family: var(--serif); font-size: 1.5rem; line-height: 1.2; }
+    .muestra .nota { margin-top: 0.5rem; color: var(--secundario); font-size: 0.9375rem; }
+    .muestra.error { border-top-color: var(--error); }
+    .muestra.error .mono, .muestra.error p:last-child { color: var(--error); }
+    .muestra.error p:last-child { margin-top: 0.25rem; font-weight: 500; }
+
+    .fichas-carga { display: grid; margin-bottom: 1rem; }
+    .fichas-carga span { height: 0.75rem; background: var(--papel-sep); box-shadow: 0 -6px 10px -9px rgba(23, 22, 19, 0.4); }
+    .fichas-carga span:nth-child(2) { margin: 0 4%; background: var(--papel-2); }
+    .fichas-carga span:nth-child(3) { margin: 0 8%; }
+
+    /* ── Mobile: pila vertical con perspectiva fija ── */
+    @media (max-width: 760px) {
+      .escena { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+      .mesa { min-height: 0; justify-content: flex-start; padding-top: 0; }
+      .despliegue { margin-bottom: 0; }
+      .marca-nombre { font-size: clamp(4.25rem, 24vw, 6rem); }
+
+      .escenario {
+        order: 1;
+        height: auto;
+        perspective: 900px;
+        perspective-origin: 50% 0%;
+      }
+
+      .sombra-suelo { left: 6%; right: 6%; bottom: -12px; }
+
+      .objeto {
+        position: relative;
+        left: auto;
+        bottom: auto;
+        width: 100%;
+        height: auto;
+        margin: 0;
+        padding: 12px 12px 0;
+        background: var(--verde-noche);
+        transform: rotateX(8deg);
+        transform-origin: 50% 100%;
+        transition: none;
+      }
+
+      .cajon { position: relative; inset: auto; }
+      .objeto.abierto .cajon { transform: none; }
+      .lado, .canto-lado, .canto-frente, .trasera, .piso, .hoja:not(.separador) { display: none; }
+
+      .hojas { position: relative; inset: auto; display: grid; padding-top: 2.75rem; }
+
+      .hoja.separador {
+        position: relative;
+        left: auto;
+        right: auto;
+        bottom: auto;
+        height: 1.25rem;
+        transform: none;
+      }
+
+      .hoja.separador ~ .hoja.separador { margin-top: 2.5rem; }
+      .separador.activa { transform: translateY(-6px); }
+
+      .pestana {
+        left: calc(var(--k) * 6%);
+        width: auto;
+        min-width: 60%;
+        min-height: 44px;
+        font-size: 0.8125rem;
+      }
+
+      .frente {
+        position: relative;
+        inset: auto;
+        height: 5.5rem;
+        margin: 0 -12px;
+        transform: none;
+      }
+
+      .despliegue {
+        order: 2;
+        grid-template-columns: minmax(0, 1fr);
+        min-height: 0;
+        padding: 1.75rem 0.25rem 0;
+        gap: 0;
+      }
+
+      .lugar { min-height: 0; }
+      .despliegue .vacio-despliegue { margin-bottom: 0; }
+      .lugar .num { font-size: 2.75rem; }
+
+      .panel { position: fixed; inset: 0; z-index: 1000; }
+      .lengueta { display: none; }
+      .hoja-panel { border-top: 0; }
+
+      .cabecera-panel .num-grande { font-size: 4rem; }
+
+      .reserva {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+          "hora sello"
+          "lugar lugar"
+          "datos datos"
+          "acciones acciones";
+        padding: 1rem;
+      }
+
+      .reserva .acciones { margin-top: 0.5rem; gap: 1.5rem; }
+      .campos { grid-template-columns: minmax(0, 1fr); }
+      .estados-interior { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    /* ── Reduced motion: sin perspectiva, sin seguimiento, estados directos ── */
+    @media (prefers-reduced-motion: reduce) {
+      .escenario { perspective: none; }
+      .objeto, .objeto.abierto .cajon, .separador.activa { transform: none !important; }
+      .hoja { transform: none; }
+      .separador.activa .pestana { box-shadow: inset 0 3px 0 var(--verde); }
+      .lugar:hover, .lugar:focus-visible { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="proto-bar">
+    <a href="index.html">← Volver al selector</a>
+    <span class="proto-tag">Propuesta F · SITIO</span>
+    <span class="proto-note">Exploración estática · datos ficticios</span>
+  </div>
+
+  <main class="escena">
+    <section class="portada" aria-labelledby="titulo">
+      <p class="registro mono">Archivo / Reservas · Edición 2027</p>
+      <h1 class="marca" id="titulo">
+        <span class="marca-nombre">SITIO</span>
+        <span class="marca-descriptor">Archivo de reservas</span>
+      </h1>
+      <p class="lema">Cada lugar, en su sitio.</p>
+      <div class="acciones-portada">
+        <button class="boton" type="button" id="nueva">Nueva reserva</button>
+        <button class="enlace" type="button" id="ver">Ver reservas</button>
+      </div>
+      <p class="pista mono">Elegí una categoría en el fichero · Esc vuelve un nivel</p>
+    </section>
+
+    <section class="mesa" id="mesa" aria-label="Fichero de lugares">
+      <div class="despliegue" id="despliegue">
+        <p class="vacio-despliegue mono">Retirá una categoría para ver sus lugares</p>
+      </div>
+
+      <div class="escenario" id="escenario">
+        <div class="sombra-suelo" aria-hidden="true"></div>
+        <div class="objeto" id="fichero">
+          <div class="cajon">
+            <div class="cara trasera" aria-hidden="true"></div>
+            <div class="cara piso" aria-hidden="true"></div>
+            <div class="cara lado izq" aria-hidden="true"></div>
+            <div class="cara lado der" aria-hidden="true"></div>
+            <div class="hojas" id="hojas"></div>
+            <div class="cara canto-lado izq" aria-hidden="true"></div>
+            <div class="cara canto-lado der" aria-hidden="true"></div>
+            <div class="cara frente" id="frente" aria-hidden="true">
+              <div class="portaetiqueta">
+                <span class="mono">Sitio</span>
+                <span class="mono">Archivo de reservas / A—Z</span>
+              </div>
+            </div>
+            <div class="cara canto-frente" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+
+      <section class="panel" id="panel" hidden aria-labelledby="panel-titulo">
+        <span class="lengueta mono" id="lengueta" aria-hidden="true"></span>
+        <div class="hoja-panel">
+          <div class="contenido" id="panel-contenido"></div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <section class="estados" aria-labelledby="titulo-estados">
+    <div class="estados-interior">
+      <h2 id="titulo-estados">Estados de referencia</h2>
+
+      <div>
+        <span class="estado-demo-label">Carga · arranque en frío</span>
+        <div class="muestra">
+          <div class="fichas-carga" aria-hidden="true"><span></span><span></span><span></span></div>
+          <p class="mono">Abriendo el fichero · 00:14</p>
+          <p class="nota">El servidor gratuito se está despertando. Puede tardar hasta un minuto.</p>
+        </div>
+      </div>
+
+      <div>
+        <span class="estado-demo-label">Vacío</span>
+        <div class="muestra">
+          <p class="serif">El fichero todavía está vacío.</p>
+          <p class="nota">Agregá la primera ficha con Nueva reserva.</p>
+        </div>
+      </div>
+
+      <div>
+        <span class="estado-demo-label">Error (en la app: único role="alert")</span>
+        <div class="muestra error">
+          <p class="mono">Error</p>
+          <p>No se pudo guardar la reserva.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // ── Datos ficticios (mismo contenido que E, más código y estado) ──
+    const categorias = {
+      restaurantes: { nombre: 'Restaurantes', codigo: 'RST', lugares: [
+        { nombre: 'Almacén Rivera', reservas: [
+          { nombre: 'Lucía Ferreyra', fecha: '2027-01-08T21:00', personas: 2, estado: 'confirmada' },
+          { nombre: 'Joaquín Sosa', fecha: '2027-01-15T20:30', personas: 5, estado: 'pendiente' },
+        ] },
+        { nombre: 'Terraza del Parque', reservas: [
+          { nombre: 'Martín Ocampo', fecha: '2027-01-08T22:30', personas: 4, estado: 'confirmada' },
+        ] },
+        { nombre: 'Bar Las Tipas', reservas: [
+          { nombre: 'Sofía Quiroga', fecha: '2027-01-09T13:00', personas: 6, estado: 'confirmada' },
+          { nombre: 'Ana Belén Torres', fecha: '2027-01-11T21:15', personas: 2, estado: 'confirmada' },
+        ] },
+        { nombre: 'Café de la Estación', reservas: [] },
+      ] },
+      coworking: { nombre: 'Coworking', codigo: 'CWK', lugares: [
+        { nombre: 'Mesa Común Güemes', reservas: [
+          { nombre: 'Bruno Aguirre', fecha: '2027-01-07T09:00', personas: 1, estado: 'confirmada' },
+          { nombre: 'Carla Medina', fecha: '2027-01-07T14:00', personas: 3, estado: 'pendiente' },
+        ] },
+        { nombre: 'Estudio Nueve', reservas: [
+          { nombre: 'Equipo Norte', fecha: '2027-01-12T10:00', personas: 8, estado: 'confirmada' },
+        ] },
+        { nombre: 'La Planta Alta', reservas: [
+          { nombre: 'Diego Paz', fecha: '2027-01-14T11:30', personas: 2, estado: 'confirmada' },
+        ] },
+      ] },
+      cultura: { nombre: 'Cultura y eventos', codigo: 'CUL', lugares: [
+        { nombre: 'Sala de Lectura del Centro Cultural Norte', reservas: [
+          { nombre: 'Tomás Herrera', fecha: '2027-01-10T18:30', personas: 1, estado: 'confirmada' },
+        ] },
+        { nombre: 'Teatro del Pasaje', reservas: [
+          { nombre: 'Valentina Ríos', fecha: '2027-01-12T20:00', personas: 3, estado: 'confirmada' },
+          { nombre: 'Mariano Funes', fecha: '2027-01-16T21:00', personas: 2, estado: 'pendiente' },
+        ] },
+        { nombre: 'Galería Vidrio', reservas: [
+          { nombre: 'Paula Rey', fecha: '2027-01-13T17:00', personas: 4, estado: 'confirmada' },
+        ] },
+      ] },
+      bienestar: { nombre: 'Bienestar', codigo: 'BIE', lugares: [
+        { nombre: 'Casa de Baños del Sur', reservas: [
+          { nombre: 'Inés Robledo', fecha: '2027-01-09T10:00', personas: 2, estado: 'confirmada' },
+        ] },
+        { nombre: 'Estudio de Yoga Ombú', reservas: [
+          { nombre: 'Camila Duarte', fecha: '2027-01-08T08:00', personas: 1, estado: 'confirmada' },
+          { nombre: 'Federico Lunes', fecha: '2027-01-10T08:00', personas: 1, estado: 'pendiente' },
+        ] },
+        { nombre: 'Sauna Pinar', reservas: [
+          { nombre: 'Rocío Vera', fecha: '2027-01-17T19:00', personas: 3, estado: 'confirmada' },
+        ] },
+      ] },
+    }
+
+    // ── Utilidades ────────────────────────────────────────────────
+    const $ = (id) => document.getElementById(id)
+    const dos = (n) => String(n).padStart(2, '0')
+    const personas = (n) => `${n} ${n === 1 ? 'persona' : 'personas'}`
+    const cuenta = (n) => `${dos(n)} ${n === 1 ? 'reserva' : 'reservas'}`
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+    const codigoLugar = (cat, li) => `${categorias[cat].codigo}—${dos(li + 1)}`
+    const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)')
+    const mobile = matchMedia('(max-width: 760px)')
+    const CURVA = 'cubic-bezier(0.2, 0, 0, 1)'
+
+    function fecha(iso) {
+      const d = new Date(iso)
+      const dia = d.toLocaleDateString('es-AR', { weekday: 'short' }).replace('.', '')
+      return `${dia} ${dos(d.getDate())}.${dos(d.getMonth() + 1)}`
+    }
+
+    function hora(iso) {
+      const d = new Date(iso)
+      return `${dos(d.getHours())}:${dos(d.getMinutes())}`
+    }
+
+    const animar = (el, frames, opciones) => sinMovimiento.matches
+      ? Promise.resolve()
+      : el.animate(frames, { easing: CURVA, ...opciones }).finished.catch(() => {})
+
+    // ── Estado ────────────────────────────────────────────────────
+    const fichero = $('fichero')
+    const escenario = $('escenario')
+    const despliegue = $('despliegue')
+    const panel = $('panel')
+    const contenido = $('panel-contenido')
+    let activa = null
+    let panelInfo = null
+    let editando = null
+
+    // ── Construcción del fichero: hojas a distintas profundidades ──
+    const TOTAL = 26
+    const separadores = { 4: ['restaurantes', 0], 10: ['coworking', 1], 16: ['cultura', 2], 22: ['bienestar', 3] }
+    $('hojas').append(...Array.from({ length: TOTAL }, (_, i) => {
+      const hoja = document.createElement('div')
+      hoja.className = 'hoja'
+      // profundidad: de atrás (0) hacia adelante (1), dentro de las paredes
+      hoja.style.setProperty('--z', `calc(var(--d) * ${(0.05 + (i / (TOTAL - 1)) * 0.88).toFixed(3)} - var(--d) / 2)`)
+      hoja.style.setProperty('--dh', `${(i * 7) % 5 * 2}px`)
+      if (separadores[i]) {
+        const [cat, k] = separadores[i]
+        hoja.classList.add('separador')
+        hoja.dataset.cat = cat
+        hoja.style.setProperty('--k', k)
+        hoja.innerHTML = `<button class="pestana mono" type="button" aria-expanded="false" aria-controls="despliegue">
+          <span class="n" aria-hidden="true">${dos(k + 1)}</span>${categorias[cat].nombre}</button>`
+      } else {
+        hoja.setAttribute('aria-hidden', 'true')
+      }
+      return hoja
+    }))
+
+    const separadoresDom = () => [...document.querySelectorAll('.hoja.separador')]
+
+    // ── Seguimiento sutil del cursor (máx. 3°), solo desktop ──────
+    let cuadro = null
+    escenario.addEventListener('pointermove', (evento) => {
+      if (sinMovimiento.matches || mobile.matches || panelInfo || evento.pointerType !== 'mouse') return
+      cancelAnimationFrame(cuadro)
+      cuadro = requestAnimationFrame(() => {
+        const r = escenario.getBoundingClientRect()
+        const x = Math.max(-1, Math.min(1, ((evento.clientX - r.left) / r.width - 0.5) * 2))
+        const y = Math.max(-1, Math.min(1, ((evento.clientY - r.top) / r.height - 0.5) * 2))
+        fichero.style.transition = 'transform 220ms cubic-bezier(0.2, 0, 0, 1)'
+        fichero.style.transform = `rotateX(${(-13 - y * 2).toFixed(2)}deg) rotateY(${(-17 + x * 3).toFixed(2)}deg)`
+      })
+    })
+
+    escenario.addEventListener('pointerleave', () => {
+      cancelAnimationFrame(cuadro)
+      fichero.style.transition = ''
+      fichero.style.transform = ''
+    })
+
+    // ── Categorías: retirar y devolver ────────────────────────────
+    const POSES = mobile.matches
+      ? [[0, 0, -0.6], [0, -10, 0.5], [0, -20, -0.4], [0, -30, 0.6]]
+      : [[6, -18, -1.2], [-14, -30, 1], [12, 4, 0.7], [-10, -8, -0.8]]
+
+    function tarjetaLugar(cat, lugar, li) {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'lugar'
+      b.dataset.cat = cat
+      b.dataset.li = li
+      const [dx, dy, r] = POSES[li % POSES.length]
+      b.style.setProperty('--dx', `${dx}px`)
+      b.style.setProperty('--dy', `${dy}px`)
+      b.style.setProperty('--r', `${r}deg`)
+      const estado = lugar.reservas.length ? 'Activa' : 'Sin reservas'
+      b.innerHTML = `<span class="num" aria-hidden="true">${dos(li + 1)}</span>
+        <span class="codigo mono"><span>${codigoLugar(cat, li)}</span><span>${estado}</span></span>
+        <span class="nombre-lugar">${esc(lugar.nombre)}</span>
+        <span class="pie mono"><span>${categorias[cat].nombre}</span><span>${cuenta(lugar.reservas.length)}</span></span>`
+      return b
+    }
+
+    function dibujarLugares(cat) {
+      const tarjetas = categorias[cat].lugares.map((l, i) => tarjetaLugar(cat, l, i))
+      despliegue.replaceChildren(...tarjetas)
+      return tarjetas
+    }
+
+    // La ficha sale del cajón: desde abajo y atrás, inclinada, hasta su pose
+    function poseDe(t) {
+      return `translate(${t.style.getPropertyValue('--dx')}, ${t.style.getPropertyValue('--dy')}) rotate(${t.style.getPropertyValue('--r')})`
+    }
+
+    function desdeElCajon(t) {
+      const baja = mobile.matches ? 24 : 190
+      return `translate(${t.style.getPropertyValue('--dx')}, calc(${t.style.getPropertyValue('--dy')} + ${baja}px)) translateZ(-120px) rotateX(-24deg) rotate(0deg)`
+    }
+
+    function marcarSeparador(cat) {
+      separadoresDom().forEach((hoja) => {
+        const esta = hoja.dataset.cat === cat
+        hoja.classList.toggle('activa', esta)
+        hoja.querySelector('.pestana').setAttribute('aria-expanded', String(esta))
+      })
+      fichero.classList.toggle('abierto', Boolean(cat))
+    }
+
+    async function guardarFichas() {
+      const tarjetas = [...despliegue.querySelectorAll('.lugar')].reverse()
+      await Promise.all(tarjetas.map((t, i) => animar(t,
+        [{ transform: poseDe(t), opacity: 1 }, { transform: desdeElCajon(t), opacity: 0 }],
+        { duration: 300, delay: i * 50, fill: 'forwards' })))
+    }
+
+    async function abrirCategoria(cat, { enfocar = true } = {}) {
+      if (panelInfo) await cerrarPanel({ enfocar: false })
+      if (activa === cat) { await cerrarCategoria(); return }
+      if (activa) await guardarFichas()
+
+      activa = cat
+      marcarSeparador(cat)
+
+      const tarjetas = dibujarLugares(cat)
+      const paso = mobile.matches ? 60 : 80
+      const animaciones = tarjetas.map((t, i) => animar(t,
+        [{ transform: desdeElCajon(t), opacity: 0 }, { transform: poseDe(t), opacity: 1 }],
+        { duration: 460, delay: 160 + i * paso, fill: 'backwards' }))
+
+      if (enfocar) {
+        await Promise.all(animaciones)
+        tarjetas[0]?.focus()
+      }
+    }
+
+    async function cerrarCategoria() {
+      const anterior = activa
+      await guardarFichas()
+      activa = null
+      marcarSeparador(null)
+      const hint = document.createElement('p')
+      hint.className = 'vacio-despliegue mono'
+      hint.textContent = 'Retirá una categoría para ver sus lugares'
+      despliegue.replaceChildren(hint)
+      if (anterior) document.querySelector(`.separador[data-cat="${anterior}"] .pestana`).focus()
+    }
+
+    $('hojas').addEventListener('click', (evento) => {
+      const pestana = evento.target.closest('.pestana')
+      if (pestana) abrirCategoria(pestana.closest('.separador').dataset.cat)
+    })
+
+    // ── Panel: ficha extraída hacia el frente ─────────────────────
+    function transformDesde(origen) {
+      const a = origen.getBoundingClientRect()
+      const b = panel.getBoundingClientRect()
+      return { dx: a.left - b.left, dy: a.top - b.top, sx: a.width / b.width, sy: a.height / b.height }
+    }
+
+    async function abrirPanel(info) {
+      panelInfo = info
+      fichero.style.transform = ''
+      fichero.style.transition = ''
+      dibujarPanel()
+      panel.hidden = false
+      despliegue.classList.add('atenuado')
+      info.origen?.classList?.add('extraida')
+
+      if (!sinMovimiento.matches && info.origen) {
+        const { dx, dy, sx, sy } = transformDesde(info.origen)
+        const p = 0.35
+        const m = (v, fin) => v + (fin - v) * p
+        // 1) la ficha se extrae hacia el usuario y rota; 2) se expande a la vista de detalle
+        panel.animate([
+          { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy}) rotate(0deg)`, opacity: 0.75 },
+          { transform: `translate(${dx}px, ${dy - 28}px) translateZ(70px) scale(${sx * 1.04}, ${sy * 1.04}) rotate(-1.6deg)`, opacity: 1, offset: 0.3 },
+          { transform: `translate(${m(dx, 0)}px, ${m(dy, 0) - 18}px) translateZ(50px) scale(${m(sx, 1)}, ${m(sy, 1)}) rotate(-1deg)`, offset: 0.55 },
+          { transform: 'none', opacity: 1 },
+        ], { duration: 560, easing: CURVA })
+        contenido.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 340, fill: 'backwards', easing: CURVA })
+      }
+
+      $('panel-titulo').focus()
+    }
+
+    async function cerrarPanel({ enfocar = true } = {}) {
+      if (!panelInfo) return
+      const { origen, volver } = panelInfo
+      if (!sinMovimiento.matches && origen && origen.isConnected) {
+        const { dx, dy, sx, sy } = transformDesde(origen)
+        await animar(contenido, [{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' })
+        // movimiento inverso: se contrae, rota, y vuelve a su lugar
+        await animar(panel, [
+          { transform: 'none', opacity: 1 },
+          { transform: `translate(${dx * 0.6}px, ${dy * 0.6 - 18}px) translateZ(50px) scale(${sx + (1 - sx) * 0.4}, ${sy + (1 - sy) * 0.4}) rotate(-1deg)`, offset: 0.45 },
+          { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy}) rotate(0deg)`, opacity: 0.85 },
+        ], { duration: 420 })
+        contenido.getAnimations().forEach((a) => a.cancel())
+      }
+      panel.hidden = true
+      panelInfo = null
+      editando = null
+      despliegue.classList.remove('atenuado')
+      despliegue.querySelectorAll('.extraida').forEach((el) => el.classList.remove('extraida'))
+      origen?.classList?.remove('extraida')
+      const destino = volver || origen
+      if (enfocar && destino?.isConnected) destino.focus()
+    }
+
+    // Breadcrumb: idéntico al aprobado en E
+    function ruta(extra) {
+      return `<nav class="ruta" aria-label="Ruta">
+        <button class="enlace" type="button" data-accion="fichero">← Fichero</button>
+        ${extra}
+      </nav>`
+    }
+
+    function sello(estado) {
+      return estado === 'confirmada'
+        ? '<span class="sello confirmada mono">Confirmada</span>'
+        : '<span class="sello pendiente mono">Pendiente</span>'
+    }
+
+    function articuloReserva(r, i, lugarNombre, lugarVisible, refs) {
+      return `<article class="reserva">
+        <div class="hora-grande"><span class="mono">Ficha ${dos(i + 1)}</span><strong>${hora(r.fecha)}</strong></div>
+        <h3 class="${lugarVisible ? '' : 'sr-only'}">${esc(lugarNombre)}</h3>
+        ${sello(r.estado)}
+        <dl>
+          <div><dt class="mono">Fecha</dt><dd>${fecha(r.fecha)}</dd></div>
+          <div><dt class="mono">Hora</dt><dd>${hora(r.fecha)}</dd></div>
+          <div><dt class="mono">A nombre de</dt><dd>${esc(r.nombre)}</dd></div>
+          <div><dt class="mono">Personas</dt><dd>${personas(r.personas)}</dd></div>
+        </dl>
+        <div class="acciones">
+          <button class="enlace" type="button" data-accion="editar" ${refs}>Editar</button>
+          <button class="enlace" type="button" data-accion="eliminar" ${refs}>Eliminar</button>
+        </div>
+      </article>`
+    }
+
+    function dibujarPanel() {
+      const { modo, cat, li } = panelInfo
+
+      if (modo === 'lugar') {
+        const c = categorias[cat]
+        const lugar = c.lugares[li]
+        $('lengueta').textContent = `${dos(li + 1)} · ${codigoLugar(cat, li)}`
+        const ordenadas = lugar.reservas.map((r, ri) => ({ r, ri })).sort((a, b) => new Date(a.r.fecha) - new Date(b.r.fecha))
+        contenido.innerHTML = `${ruta(`<span class="sep" aria-hidden="true">/</span>
+            <button class="enlace" type="button" data-accion="categoria">${esc(c.nombre)}</button>
+            <span class="sep" aria-hidden="true">/</span>
+            <span aria-current="page">${esc(lugar.nombre)}</span>`)}
+          <header class="cabecera-panel">
+            <span class="num-grande" aria-hidden="true">${dos(li + 1)}</span>
+            <p class="mono">${codigoLugar(cat, li)} · ${esc(c.nombre)} · ${cuenta(lugar.reservas.length)}</p>
+            <h2 id="panel-titulo" tabindex="-1">${esc(lugar.nombre)}</h2>
+          </header>
+          ${ordenadas.length
+            ? `<div class="lista-reservas">${ordenadas.map(({ r, ri }, i) => articuloReserva(r, i, lugar.nombre, false, `data-cat="${cat}" data-li="${li}" data-ri="${ri}"`)).join('')}</div>`
+            : `<div class="vacio-lugar"><p class="serif">Esta ficha todavía no tiene reservas.</p><p class="nota">Agregá la primera con Nueva reserva.</p></div>`}`
+      }
+
+      if (modo === 'todas') {
+        $('lengueta').textContent = 'Archivo completo'
+        const todas = []
+        Object.entries(categorias).forEach(([c, datos]) => datos.lugares.forEach((l, lIdx) =>
+          l.reservas.forEach((r, ri) => todas.push({ r, lugar: l.nombre, refs: `data-cat="${c}" data-li="${lIdx}" data-ri="${ri}"` }))))
+        todas.sort((a, b) => new Date(a.r.fecha) - new Date(b.r.fecha))
+        contenido.innerHTML = `${ruta('<span class="sep" aria-hidden="true">/</span><span aria-current="page">Todas las reservas</span>')}
+          <header class="cabecera-panel">
+            <span class="num-grande" aria-hidden="true">${dos(todas.length)}</span>
+            <p class="mono">Archivo completo · ${cuenta(todas.length)}</p>
+            <h2 id="panel-titulo" tabindex="-1">Próximas reservas</h2>
+          </header>
+          <div class="lista-reservas">${todas.map((x, i) => articuloReserva(x.r, i, x.lugar, true, x.refs)).join('')}</div>`
+      }
+
+      if (modo === 'form') {
+        const base = editando ? categorias[editando.cat].lugares[editando.li] : null
+        const r = editando ? base.reservas[editando.ri] : null
+        $('lengueta').textContent = editando ? `En edición · ${codigoLugar(editando.cat, editando.li)}` : 'Ficha en blanco'
+        const opciones = Object.entries(categorias).map(([c, d]) =>
+          `<option value="${c}" ${(editando ? editando.cat : activa) === c ? 'selected' : ''}>${d.nombre}</option>`).join('')
+        contenido.innerHTML = `${ruta(`<span class="sep" aria-hidden="true">/</span><span aria-current="page">${editando ? 'Editar ficha' : 'Ficha nueva'}</span>`)}
+          <header class="cabecera-panel">
+            <span class="num-grande" aria-hidden="true">${editando ? dos(editando.li + 1) : '—'}</span>
+            <p class="mono">${editando ? 'En edición' : 'En blanco'} · Archivo de reservas</p>
+            <h2 id="panel-titulo" tabindex="-1">${editando ? 'Editar reserva' : 'Crear reserva'}</h2>
+          </header>
+          <form class="form-ficha" id="form" novalidate>
+            <div class="campos">
+              <label>Reserva a nombre de
+                <input name="nombreCliente" maxlength="100" required value="${r ? esc(r.nombre) : ''}">
+              </label>
+              <label>Lugar
+                <input name="lugar" maxlength="100" required list="lugares" value="${base ? esc(base.nombre) : ''}">
+              </label>
+              <label>Fecha y hora
+                <input type="datetime-local" name="fechaHora" required value="${r ? r.fecha : ''}">
+              </label>
+              <label>Cantidad de personas
+                <input type="number" name="cantidadPersonas" min="1" max="20" required value="${r ? r.personas : 2}">
+              </label>
+              <label>Categoría
+                <select name="categoria">${opciones}</select>
+              </label>
+            </div>
+            <datalist id="lugares">${Object.values(categorias).flatMap((d) => d.lugares).map((l) => `<option value="${esc(l.nombre)}">`).join('')}</datalist>
+            <p class="nota-proto mono">Categoría: campo solo del prototipo. La API real no tiene categorías.</p>
+            <p class="alerta" id="alerta" role="alert" hidden>No se pudo guardar la reserva.</p>
+            <div class="acciones-form">
+              <button class="boton" type="submit">Guardar reserva</button>
+              <button class="enlace" type="button" data-accion="cancelar">Cancelar</button>
+            </div>
+          </form>`
+        $('form').addEventListener('submit', guardar)
+      }
+    }
+
+    function guardar(evento) {
+      evento.preventDefault()
+      const f = evento.target
+      if (!f.nombreCliente.value.trim() || !f.lugar.value.trim() || !f.fechaHora.value) {
+        $('alerta').hidden = false
+        return
+      }
+      const estadoPrevio = editando ? categorias[editando.cat].lugares[editando.li].reservas[editando.ri].estado : 'pendiente'
+      if (editando) categorias[editando.cat].lugares[editando.li].reservas.splice(editando.ri, 1)
+      const cat = f.categoria.value
+      const nombreLugar = f.lugar.value.trim()
+      let li = categorias[cat].lugares.findIndex((l) => l.nombre.toLowerCase() === nombreLugar.toLowerCase())
+      if (li === -1) li = categorias[cat].lugares.push({ nombre: nombreLugar, reservas: [] }) - 1
+      categorias[cat].lugares[li].reservas.push({ nombre: f.nombreCliente.value, fecha: f.fechaHora.value, personas: Number(f.cantidadPersonas.value), estado: estadoPrevio })
+      editando = null
+
+      const { origen, volver } = panelInfo
+      panelInfo = { modo: 'lugar', cat, li, origen, volver }
+      if (activa !== cat) {
+        activa = cat
+        marcarSeparador(cat)
+      }
+      dibujarLugares(cat)
+      const tarjeta = despliegue.querySelector(`[data-li="${li}"]`)
+      tarjeta?.classList.add('extraida')
+      panelInfo.origen = tarjeta || origen
+      dibujarPanel()
+      $('panel-titulo').focus()
+    }
+
+    contenido.addEventListener('click', async (evento) => {
+      const boton = evento.target.closest('[data-accion]')
+      if (!boton) return
+      const { accion } = boton.dataset
+
+      if (accion === 'fichero') {
+        await cerrarPanel({ enfocar: false })
+        await cerrarCategoria()
+        document.querySelector('.pestana').focus()
+      }
+
+      if (accion === 'categoria') await cerrarPanel()
+
+      if (accion === 'cancelar') {
+        editando = null
+        if (panelInfo.previo) {
+          panelInfo = panelInfo.previo
+          dibujarPanel()
+          $('panel-titulo').focus()
+        } else {
+          await cerrarPanel()
+        }
+      }
+
+      if (accion === 'editar') {
+        editando = { cat: boton.dataset.cat, li: Number(boton.dataset.li), ri: Number(boton.dataset.ri) }
+        panelInfo = { ...panelInfo, modo: 'form', previo: { ...panelInfo } }
+        dibujarPanel()
+        $('form').nombreCliente.focus()
+      }
+
+      if (accion === 'eliminar' && window.confirm('¿Querés eliminar esta reserva?')) {
+        categorias[boton.dataset.cat].lugares[Number(boton.dataset.li)].reservas.splice(Number(boton.dataset.ri), 1)
+        if (activa) {
+          dibujarLugares(activa)
+          const tarjeta = panelInfo.modo === 'lugar' ? despliegue.querySelector(`[data-li="${panelInfo.li}"]`) : null
+          if (tarjeta) { tarjeta.classList.add('extraida'); panelInfo.origen = tarjeta }
+        }
+        dibujarPanel()
+        $('panel-titulo').focus()
+      }
+    })
+
+    despliegue.addEventListener('click', (evento) => {
+      const tarjeta = evento.target.closest('.lugar')
+      if (!tarjeta || panelInfo) return
+      abrirPanel({ modo: 'lugar', cat: tarjeta.dataset.cat, li: Number(tarjeta.dataset.li), origen: tarjeta })
+    })
+
+    $('nueva').addEventListener('click', async () => {
+      if (panelInfo) await cerrarPanel({ enfocar: false })
+      editando = null
+      abrirPanel({ modo: 'form', origen: $('frente'), volver: $('nueva') })
+      $('form').nombreCliente.focus()
+    })
+
+    $('ver').addEventListener('click', async () => {
+      if (panelInfo) await cerrarPanel({ enfocar: false })
+      abrirPanel({ modo: 'todas', origen: $('frente'), volver: $('ver') })
+    })
+
+    // Esc vuelve un nivel: ficha → categoría → fichero cerrado
+    document.addEventListener('keydown', (evento) => {
+      if (evento.key !== 'Escape') return
+      if (panelInfo) cerrarPanel()
+      else if (activa) cerrarCategoria()
+    })
+  </script>
+</body>
+</html>
