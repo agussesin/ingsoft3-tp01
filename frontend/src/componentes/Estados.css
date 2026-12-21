@@ -1,0 +1,42 @@
+.estado {
+  display: grid;
+  gap: 0.375rem;
+  padding: 1.5rem 0 0.5rem;
+  border-top: var(--filete);
+}
+
+.estado .mono {
+  color: var(--secundario);
+}
+
+.estado__titulo {
+  font-family: var(--serif);
+  font-size: 1.625rem;
+  line-height: 1.2;
+}
+
+.estado__nota {
+  color: var(--secundario);
+}
+
+/* Cantos de fichas apiladas, estáticos */
+.estado__fichas {
+  display: grid;
+  max-width: 22rem;
+  margin-bottom: 0.75rem;
+}
+
+.estado__fichas span {
+  height: 0.75rem;
+  background: var(--papel-sep);
+  box-shadow: 0 -6px 10px -9px rgb(23 22 19 / 40%);
+}
+
+.estado__fichas span:nth-child(2) {
+  margin: 0 4%;
+  background: var(--papel-2);
+}
+
+.estado__fichas span:nth-child(3) {
+  margin: 0 8%;
+}

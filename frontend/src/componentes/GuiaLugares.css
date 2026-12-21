@@ -1,0 +1,161 @@
+/* Sugerencias del fichero: una bandeja de papel bajo los datos de la reserva.
+   Categorías con forma de separador; lugares como fichas chicas de una línea.
+   Alto de los controles: 36 px con puntero fino, 44 px (--toque) en táctil. */
+.guia {
+  --control: 36px;
+
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem 1rem;
+  border-top: 1px solid var(--canto);
+  background: var(--papel-2);
+}
+
+@media (pointer: coarse) {
+  .guia {
+    --control: var(--toque);
+  }
+}
+
+.guia__filtro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* El legend flota para quedar en la misma línea que la nota */
+.guia__titulo {
+  float: left;
+  padding: 0;
+  color: var(--tinta);
+}
+
+.guia__nota,
+.guia__vacio {
+  margin: 0;
+  color: var(--secundario);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.guia__categorias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  width: 100%;
+  margin-top: 0.25rem;
+  border-bottom: 1px solid var(--canto);
+}
+
+/* Separador: papel más oscuro; el activo se aclara y lleva el filete verde */
+.guia__categoria {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  min-height: var(--control);
+  padding: 0.5rem 0.625rem 0.375rem;
+  border-radius: 2px 2px 0 0;
+  background: var(--papel-sep);
+  color: var(--tinta);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.15;
+  cursor: pointer;
+  transition:
+    background-color var(--rapido) var(--curva),
+    box-shadow var(--rapido) var(--curva);
+}
+
+.guia__categoria:hover {
+  background: var(--papel);
+}
+
+.guia__categoria--activa {
+  background: var(--papel);
+  box-shadow: inset 0 -2px 0 var(--verde);
+}
+
+.guia__categoria:has(input:focus-visible) {
+  outline: var(--foco);
+  outline-offset: var(--foco-separacion);
+}
+
+.guia__codigo {
+  color: var(--secundario);
+  font-size: 0.625rem;
+}
+
+.guia__lugares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guia__lugares li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.guia__lugar {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  max-width: 100%;
+  min-height: var(--control);
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--canto);
+  border-radius: 2px;
+  background: var(--papel);
+  color: var(--tinta);
+  text-align: left;
+  transition:
+    border-color var(--rapido) var(--curva),
+    box-shadow var(--rapido) var(--curva);
+}
+
+.guia__lugar:hover {
+  border-color: var(--tinta);
+}
+
+.guia__lugar[aria-pressed='true'] {
+  border-color: var(--verde);
+  box-shadow: inset 3px 0 0 var(--verde);
+}
+
+.guia__lugar:focus-visible {
+  outline: var(--foco);
+  outline-offset: var(--foco-separacion);
+}
+
+.guia__nombre {
+  min-width: 0;
+  font-family: var(--serif);
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.guia__de {
+  color: var(--secundario);
+  font-size: 0.625rem;
+}
+
+@media (max-width: 760px) {
+  .guia {
+    padding: 0.75rem;
+  }
+
+  /* En una columna, cada lugar ocupa el ancho: más fácil de tocar y leer */
+  .guia__lugares li,
+  .guia__lugar {
+    width: 100%;
+  }
+}

@@ -1,0 +1,117 @@
+/* Panel: la ficha extraída, en el lugar del fichero. */
+
+.panel {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  scroll-margin-top: 1rem;
+  /* deja lugar a la lengüeta */
+  padding-top: 2.25rem;
+}
+
+.panel__lengueta {
+  position: absolute;
+  top: calc(var(--canto-ancho) + 1px);
+  left: 1.5rem;
+  padding: 0.5rem 0.875rem 0.375rem;
+  background: var(--papel);
+  color: var(--secundario);
+  box-shadow: 0 -6px 12px -10px rgb(23 22 19 / 35%);
+}
+
+.panel__hoja {
+  min-height: 0;
+  background: var(--papel);
+  border-top: var(--canto-ancho) solid var(--canto);
+  box-shadow: var(--sombra-hoja);
+}
+
+.panel__contenido {
+  display: grid;
+  gap: 1.5rem;
+  padding: 1.25rem clamp(1rem, 3vw, 2.25rem) 2.25rem;
+}
+
+/* Mientras sube no recibe clicks (el teclado y el foco no se ven afectados) */
+.panel[data-movimiento='entrando'] {
+  pointer-events: none;
+}
+
+/* Copia inerte de la hoja que se va: por debajo de la mesa y de la hoja nueva */
+.principal > .copia-movimiento {
+  z-index: 0;
+}
+
+/* ── Cabecera: número grande + metadatos + título ── */
+.cabecera {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 0.25rem 1.5rem;
+}
+
+.cabecera__numero {
+  grid-row: span 2;
+  font-family: var(--serif);
+  font-size: clamp(4rem, 7vw, 6.5rem);
+  font-weight: 300;
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  font-variant-numeric: lining-nums;
+}
+
+.cabecera .mono {
+  color: var(--secundario);
+}
+
+.cabecera h2 {
+  font-family: var(--serif);
+  font-size: clamp(2rem, 3.6vw, 3.25rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+/* El título recibe el foco al abrir el panel: no necesita contorno propio */
+.cabecera h2:focus {
+  outline: none;
+}
+
+/* ── Desktop: el panel ocupa la celda del fichero y desplaza su propio contenido ── */
+@media (min-width: 1025px) {
+  .panel {
+    height: var(--escenario);
+  }
+
+  .panel__hoja {
+    flex: 1 1 auto;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 760px) {
+  .panel__lengueta {
+    left: 1rem;
+  }
+
+  .panel__contenido {
+    gap: 1.25rem;
+    padding: 1rem 1rem 1.75rem;
+  }
+
+  .cabecera {
+    gap: 0.25rem 1rem;
+  }
+
+  .cabecera__numero {
+    font-size: 3.5rem;
+  }
+
+  .cabecera h2 {
+    font-size: 1.875rem;
+  }
+}

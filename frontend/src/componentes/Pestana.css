@@ -1,0 +1,131 @@
+.pestana {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: calc(1% + var(--k) * (98% / var(--n)));
+  width: calc(98% / var(--n) - 0.75%);
+  min-height: 40px;
+  padding: 0.4375rem 0.375rem 0.375rem;
+  border: 0;
+  border-radius: 2px 2px 0 0;
+  background: var(--papel-sep);
+  color: var(--tinta);
+  text-align: left;
+  box-shadow: 0 -6px 12px -10px rgb(23 22 19 / 40%);
+  transform: translateZ(1px);
+  transition:
+    transform var(--rapido) var(--curva),
+    background-color var(--rapido) var(--curva),
+    color var(--rapido) var(--curva);
+}
+
+.pestana:hover {
+  background: var(--papel);
+}
+
+/* En el fichero 3D la pestaña se asoma: invita a tirar de ella */
+@media (hover: hover) and (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .pestana:hover {
+    transform: translateZ(1px) translateY(-3px);
+  }
+}
+
+.pestana__numero {
+  display: block;
+  color: var(--secundario);
+  font-size: 0.625rem;
+}
+
+/* Sans en altas y bajas: con cinco separadores, el mono en mayúsculas no entra.
+   Solo se corta en los espacios, nunca dentro de una palabra. */
+.pestana__nombre {
+  display: block;
+  font-size: 0.625rem;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: normal;
+  hyphens: manual;
+  text-wrap: balance;
+}
+
+.pestana--activa {
+  background: var(--papel);
+}
+
+/* Con el fichero abierto, las pestañas inactivas retroceden un tono */
+.fichero--abierto .pestana:not(.pestana--activa) {
+  background: var(--papel-2);
+  color: var(--secundario);
+}
+
+/* Pila plana: reduced motion desde 768 px */
+@media (min-width: 768px) and (prefers-reduced-motion: reduce) {
+  .pestana {
+    left: calc(var(--k) * 6%);
+    width: auto;
+    min-width: 60%;
+    max-width: calc(100% - var(--k) * 6%);
+    min-height: var(--toque);
+    padding: 0.5rem 0.625rem 0.375rem;
+    transform: none;
+  }
+
+  .pestana__nombre {
+    font-size: 0.875rem;
+  }
+
+  .pestana--activa {
+    box-shadow: inset 0 3px 0 var(--verde);
+  }
+}
+
+/* Móvil: pestañas alternadas (izquierda / derecha). Se ven de 32 px; el
+   área táctil llega a 44 px sobre su propia hoja (las hojas no reciben
+   toques) sin pisar la pestaña siguiente del mismo lado. Con la del otro
+   lado solo se cruzan en su borde (el escalón es de casi una pestaña), así
+   que pueden ser anchas y mostrar el nombre completo. */
+@media (max-width: 767px) {
+  .pestana {
+    left: calc(var(--par) * 38%);
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    width: 62%;
+    height: var(--pestana);
+    min-height: 0;
+    padding: 0 0.625rem;
+    line-height: var(--pestana);
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .pestana::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--toque);
+  }
+
+  .pestana__numero {
+    flex: none;
+    font-size: 0.625rem;
+  }
+
+  .pestana__nombre {
+    overflow: hidden;
+    font-size: clamp(0.75rem, 3.4vw, 0.8125rem);
+    line-height: inherit;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .pestana--activa {
+    box-shadow: inset 0 3px 0 var(--verde);
+  }
+}
+
+/* Sin hover simulado en pantallas táctiles: el toque no deja la pestaña aclarada */
+@media (max-width: 767px) and (hover: none) {
+  .pestana:hover {
+    background: var(--papel-sep);
+  }
+}

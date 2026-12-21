@@ -1,0 +1,20 @@
+.ruta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+.ruta .enlace {
+  min-height: var(--toque);
+}
+
+.ruta__separador,
+.ruta__actual {
+  color: var(--secundario);
+}
+
+.ruta__actual {
+  overflow-wrap: anywhere;
+}

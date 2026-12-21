@@ -1,0 +1,188 @@
+.portada {
+  align-self: start;
+  padding-top: clamp(0rem, 4vh, 3rem);
+}
+
+.portada__registro {
+  color: var(--secundario);
+}
+
+.portada__marca {
+  display: grid;
+  gap: 0.875rem;
+  margin-top: 1.5rem;
+}
+
+.portada__nombre {
+  font-family: var(--serif);
+  font-size: clamp(4.5rem, 9.5vw, 9.5rem);
+  line-height: 0.82;
+  letter-spacing: 0.01em;
+}
+
+.portada__descriptor {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.portada__descriptor::before {
+  content: '';
+  flex: none;
+  width: 2.5rem;
+  height: 2px;
+  background: var(--tinta);
+}
+
+.portada__lema {
+  max-width: 18ch;
+  margin-top: 2.25rem;
+  font-family: var(--serif);
+  font-size: clamp(1.625rem, 2.8vw, 2.25rem);
+  font-style: italic;
+  line-height: 1.1;
+}
+
+.portada__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-top: 2.5rem;
+}
+
+@media (min-width: 1025px) {
+  .portada {
+    position: sticky;
+    top: var(--escena-y);
+  }
+}
+
+@media (max-width: 1024px) {
+  .portada {
+    padding-top: 0;
+  }
+
+  .portada__nombre {
+    font-size: clamp(4.25rem, 16vw, 8rem);
+  }
+
+  .portada__lema {
+    margin-top: 1.5rem;
+  }
+
+  .portada__acciones {
+    margin-top: 1.75rem;
+  }
+}
+
+@media (max-width: 760px) {
+  .portada__nombre {
+    font-size: clamp(4.25rem, 24vw, 6rem);
+  }
+
+  .portada__descriptor {
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+  }
+}
+
+/* ── Móvil (≤767 px) ──
+   Fichero: la marca se reduce para que entre con el fichero en 100svh.
+   Categoría y lugar: se contrae a una cabecera de una línea (SITIO y las
+   dos acciones); el descriptor queda para lectores de pantalla. */
+@media (max-width: 767px) {
+  .portada--fichero .portada__registro {
+    font-size: 0.6875rem;
+  }
+
+  .portada--fichero .portada__marca {
+    gap: 0.5rem;
+    margin-top: 0.625rem;
+  }
+
+  .portada--fichero .portada__nombre {
+    font-size: clamp(3rem, 16vw, 4.25rem);
+  }
+
+  .portada--fichero .portada__descriptor {
+    font-size: 0.6875rem;
+  }
+
+  .portada--fichero .portada__descriptor::before {
+    width: 1.75rem;
+  }
+
+  .portada--fichero .portada__lema {
+    max-width: none;
+    margin-top: 0.875rem;
+    font-size: 1.25rem;
+  }
+
+  .portada--fichero .portada__acciones {
+    margin-top: 1rem;
+  }
+
+  .portada--fichero .boton,
+  .portada--categoria .boton,
+  .portada--lugar .boton {
+    min-height: var(--toque);
+    padding-block: 0.5rem;
+  }
+
+  .portada--categoria,
+  .portada--lugar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--canto);
+  }
+
+  .portada--categoria .portada__registro,
+  .portada--lugar .portada__registro,
+  .portada--categoria .portada__lema,
+  .portada--lugar .portada__lema {
+    display: none;
+  }
+
+  .portada--categoria .portada__marca,
+  .portada--lugar .portada__marca {
+    display: block;
+    margin: 0;
+  }
+
+  .portada--categoria .portada__nombre,
+  .portada--lugar .portada__nombre {
+    font-size: 1.875rem;
+    line-height: 1;
+  }
+
+  .portada--categoria .portada__descriptor,
+  .portada--lugar .portada__descriptor {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .portada--categoria .portada__acciones,
+  .portada--lugar .portada__acciones {
+    gap: 0.25rem 1rem;
+    margin: 0;
+  }
+
+  .portada--categoria .boton,
+  .portada--lugar .boton {
+    padding-inline: 0.75rem;
+  }
+}

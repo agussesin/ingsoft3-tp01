@@ -1,0 +1,6 @@
+.lista-reservas {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 1.25rem;
+  border-top: var(--filete);
+}

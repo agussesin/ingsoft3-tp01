@@ -1,0 +1,162 @@
+.despliegue {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 17rem;
+  /* las fichas quedan por encima de las pestañas, sin taparlas */
+  margin-bottom: 6.5rem;
+  padding: 2rem 1.5rem 0.5rem;
+}
+
+/* Contenido abajo, junto al fichero; si no entra, se puede recorrer sin cortarse */
+.despliegue > :first-child {
+  margin-top: auto;
+}
+
+/* La caja del despliegue puede quedar sobre las pestañas proyectadas: deja
+   pasar los clicks y solo las fichas los reciben. */
+.despliegue,
+.despliegue__lista {
+  pointer-events: none;
+}
+
+.despliegue .ficha-lugar,
+.despliegue .estado {
+  pointer-events: auto;
+}
+
+.despliegue__lista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Pista: justo encima de las pestañas, nunca contra el borde superior */
+.despliegue__pista {
+  display: grid;
+  justify-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.75rem;
+  color: var(--secundario);
+  text-align: center;
+}
+
+.despliegue__atajo {
+  font-size: 0.6875rem;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.despliegue .estado {
+  max-width: 26rem;
+  margin-inline: auto;
+}
+
+/* Desktop: la mesa tiene alto fijo; el despliegue toma lo que queda */
+/* Sin overflow: recortaría las fichas giradas. El alto se garantiza con
+   el tamaño del fichero (Mesa.css) y la variante compacta de las fichas. */
+@media (min-width: 1025px) and (prefers-reduced-motion: no-preference) {
+  .despliegue {
+    flex: 1 0 auto;
+    min-height: 0;
+    margin-bottom: calc(var(--w) * 0.12 + 3.75rem);
+    padding-bottom: 1.25rem;
+  }
+
+  /* las poses desplazan las fichas: la separación evita que una tape el código de otra */
+  .despliegue__lista {
+    column-gap: 1.75rem;
+  }
+}
+
+@media (min-width: 1025px) and (max-height: 820px) and (prefers-reduced-motion: no-preference) {
+  .despliegue {
+    margin-bottom: calc(var(--w) * 0.12 + 2.75rem);
+    padding-top: 1.5rem;
+    padding-bottom: 0.5rem;
+  }
+}
+
+/* Pila plana: reduced motion desde 768 px */
+@media (min-width: 768px) and (prefers-reduced-motion: reduce) {
+  .despliegue {
+    min-height: 0;
+    margin-bottom: 0;
+    padding: 1.75rem 0.25rem 0.5rem;
+  }
+
+  .despliegue > :first-child {
+    margin-top: 0;
+  }
+
+  .despliegue__lista {
+    gap: 0.5rem;
+  }
+
+  .despliegue__pista {
+    justify-items: start;
+    margin-bottom: 0;
+    text-align: left;
+  }
+
+  .despliegue .estado {
+    margin-inline: 0;
+  }
+}
+
+@media (min-width: 1025px) and (prefers-reduced-motion: reduce) {
+  .despliegue {
+    flex: 1 0 auto;
+  }
+}
+
+/* Ruta de la categoría: solo en móvil (en desktop vuelven las pestañas y Esc) */
+.despliegue__ruta {
+  display: none;
+}
+
+/* ── Móvil (≤767 px): la categoría es una pantalla ──
+   Sin categoría: la instrucción, antes del fichero. Con categoría: la ruta
+   para volver y las fichas en una columna, en el área principal. */
+@media (max-width: 767px) {
+  .despliegue {
+    min-height: 0;
+    margin-bottom: 0;
+    padding: 0;
+  }
+
+  .despliegue > :first-child {
+    margin-top: 0;
+  }
+
+  .despliegue__ruta {
+    display: block;
+    margin-top: -0.5rem;
+    margin-bottom: 0.25rem;
+    pointer-events: auto;
+  }
+
+  .despliegue__lista {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .despliegue__pista {
+    justify-items: start;
+    margin-bottom: 0;
+    text-align: left;
+  }
+
+  /* Esc no existe en una pantalla táctil */
+  .despliegue__atajo {
+    display: none;
+  }
+
+  .despliegue .estado {
+    margin-inline: 0;
+  }
+}

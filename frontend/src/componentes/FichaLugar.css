@@ -1,0 +1,214 @@
+.ficha-lugar__item {
+  display: grid;
+  min-width: 0;
+}
+
+.ficha-lugar {
+  position: relative;
+  display: grid;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  text-align: left;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'numero codigo'
+    'nombre nombre'
+    'pie pie';
+  gap: 0.25rem 1rem;
+  min-height: 8.5rem;
+  padding: 1rem 1.375rem 0.875rem;
+  border-top: var(--canto-ancho) solid var(--canto);
+  background: var(--papel);
+  box-shadow: var(--sombra-ficha);
+  transform: translate(var(--dx), var(--dy)) rotate(var(--giro));
+  transition: transform var(--levantar) var(--curva);
+}
+
+/* Sombra de la ficha levantada: se anima su opacidad, no el box-shadow */
+.ficha-lugar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: 0 24px 40px -18px rgb(23 22 19 / 50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--levantar) var(--curva);
+}
+
+.ficha-lugar__item:nth-child(even) .ficha-lugar {
+  background: var(--papel-2);
+}
+
+/* Foco (siempre) y hover (solo con puntero real, para que no quede pegado
+   en pantallas táctiles): la ficha se endereza y se levanta. */
+.ficha-lugar:focus-visible {
+  z-index: 5;
+  transform: translate(var(--dx), calc(var(--dy) - 10px)) rotate(0deg);
+}
+
+.ficha-lugar:focus-visible::after {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .ficha-lugar:hover {
+    z-index: 5;
+    transform: translate(var(--dx), calc(var(--dy) - 10px)) rotate(0deg);
+  }
+
+  .ficha-lugar:hover::after {
+    opacity: 1;
+  }
+}
+
+.ficha-lugar__numero {
+  grid-area: numero;
+  display: block;
+  font-family: var(--serif);
+  font-size: 3.25rem;
+  font-weight: 300;
+  line-height: 0.85;
+  letter-spacing: -0.03em;
+  font-variant-numeric: lining-nums;
+}
+
+.ficha-lugar__codigo {
+  grid-area: codigo;
+  justify-self: end;
+  display: grid;
+  justify-items: end;
+  gap: 0.125rem;
+  color: var(--secundario);
+  font-size: 0.6875rem;
+}
+
+.ficha-lugar__nombre {
+  grid-area: nombre;
+  display: block;
+  margin-top: 0.5rem;
+  font-family: var(--serif);
+  font-size: 1.625rem;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.ficha-lugar__pie {
+  grid-area: pie;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-top: 0.5rem;
+  color: var(--secundario);
+  font-size: 0.6875rem;
+}
+
+/* Desktop: la mesa tiene alto fijo; fichas algo más compactas */
+@media (min-width: 1025px) {
+  .ficha-lugar {
+    min-height: 7.5rem;
+    padding-block: 0.875rem 0.75rem;
+  }
+
+  .ficha-lugar__numero {
+    font-size: 2.875rem;
+  }
+}
+
+/* Desktop bajo (laptops de 720–820 px): dos filas de fichas deben entrar
+   sobre el fichero sin scroll */
+@media (min-width: 1025px) and (max-height: 820px) {
+  .ficha-lugar {
+    min-height: 0;
+    gap: 0.125rem 0.75rem;
+    padding: 0.75rem 1.125rem 0.625rem;
+  }
+
+  .ficha-lugar__numero {
+    font-size: 2.25rem;
+  }
+
+  .ficha-lugar__nombre {
+    margin-top: 0.25rem;
+    font-size: 1.375rem;
+  }
+
+  .ficha-lugar__pie {
+    margin-top: 0.375rem;
+  }
+}
+
+/* Pila plana: reduced motion desde 768 px */
+@media (min-width: 768px) and (prefers-reduced-motion: reduce) {
+  .ficha-lugar,
+  .ficha-lugar:hover,
+  .ficha-lugar:focus-visible {
+    min-height: 0;
+    transform: none;
+  }
+
+  /* En la pila plana la ficha no se levanta: solo gana la sombra */
+  .ficha-lugar:hover::after,
+  .ficha-lugar:focus-visible::after {
+    opacity: 0.5;
+  }
+
+  .ficha-lugar__numero {
+    font-size: 2.75rem;
+  }
+}
+
+/* ── Móvil (≤767 px): una columna de fichas bajas ──
+   Número, nombre, código y cantidad. El estado (lo dice la cantidad) y la
+   categoría (está en la ruta) no se repiten. */
+@media (max-width: 767px) {
+  .ficha-lugar,
+  .ficha-lugar:hover,
+  .ficha-lugar:focus-visible {
+    transform: none;
+  }
+
+  .ficha-lugar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'numero nombre nombre'
+      'numero codigo pie';
+    align-items: baseline;
+    gap: 0.25rem 0.875rem;
+    min-height: 0;
+    padding: 0.75rem 1rem 0.6875rem;
+  }
+
+  .ficha-lugar:hover::after,
+  .ficha-lugar:focus-visible::after {
+    opacity: 0.5;
+  }
+
+  .ficha-lugar__numero {
+    align-self: center;
+    font-size: 2.25rem;
+  }
+
+  .ficha-lugar__nombre {
+    margin-top: 0;
+    font-size: 1.25rem;
+  }
+
+  .ficha-lugar__codigo {
+    display: block;
+    justify-self: start;
+  }
+
+  .ficha-lugar__codigo > :last-child,
+  .ficha-lugar__pie > :first-child {
+    display: none;
+  }
+
+  .ficha-lugar__pie {
+    margin-top: 0;
+    justify-self: end;
+  }
+}
