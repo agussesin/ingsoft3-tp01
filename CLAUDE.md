@@ -77,4 +77,13 @@ npm run build
 - Accesibilidad: contraste suficiente, foco visible, HTML semántico.
 - Responsive desde 320px.
 - Respetar `prefers-reduced-motion`.
-- Todavía **no** están definidos el nombre, la plantilla, los colores ni la identidad final: no fijarlos sin aprobación.
+
+## Dirección aprobada: SITIO
+
+- Reservas tiene una identidad aprobada: **SITIO · Archivo de reservas**, basada en
+  `design-explorations/f-ficha.html` (referencia visual y de interacción, no código para copiar).
+- La fuente de verdad es `docs/design/design-direction.md` (tokens, reglas de componentes,
+  navegación, catálogo de categorías y sus limitaciones). El movimiento está en
+  `docs/design/motion-library.md`.
+- Cambiar el nombre, la paleta, la tipografía o el motivo de movimiento sigue requiriendo aprobación.
+- La identidad del **portfolio** todavía no está definida: no fijarla sin aprobación.

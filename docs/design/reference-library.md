@@ -2,7 +2,9 @@
 
 Registro de referencias para el rediseño del frontend de Reservas y el portfolio.
 Lo mantiene la skill `reference-librarian`. Los campos sin verificar se marcan como
-"Pendiente de análisis". La identidad visual definitiva todavía no está elegida.
+"Pendiente de análisis". La dirección visual aprobada para Reservas es SITIO
+(ver `design-direction.md`). Esta biblioteca conserva las referencias analizadas y también
+puede utilizarse para explorar la futura identidad del portfolio.
 
 ## Criterio de análisis
 
