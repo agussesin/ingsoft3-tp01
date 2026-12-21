@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { clavePanel } from '../movimiento'
 import {
   buscarLugar,
   codigoLugar,
@@ -11,10 +12,6 @@ import FormularioReserva from './FormularioReserva'
 import ListaReservas from './ListaReservas'
 import Ruta from './Ruta'
 import './Panel.css'
-
-function clavePanel(panel) {
-  return `${panel.modo}:${panel.lugar ?? ''}:${panel.reservaId ?? ''}`
-}
 
 // La ficha extraída: ocupa el lugar del fichero. Hay una sola instancia.
 function Panel({

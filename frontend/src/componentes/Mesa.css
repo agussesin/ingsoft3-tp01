@@ -23,6 +23,17 @@
   order: -1;
 }
 
+/* Movimiento de fichas (useCoreografia): mientras salen o vuelven al cajón,
+   pasan por detrás del frente del fichero y no reciben clicks. */
+.mesa[data-movimiento='fichas'] .despliegue,
+.mesa > .copia-movimiento {
+  z-index: 0;
+}
+
+.mesa[data-movimiento='fichas'] .ficha-lugar {
+  pointer-events: none;
+}
+
 /* Con un panel abierto: desktop conserva la celda (la etapa 5b animará la
    retirada); en una columna la mesa sale del flujo y el panel toma su lugar. */
 .mesa--oculta {

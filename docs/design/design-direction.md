@@ -94,9 +94,9 @@ Se cargan solo los pesos y estilos usados, con `font-display: swap`.
 - Duraciones (tokens en `tokens.css`): microinteracción `--rapido` 160 ms · línea de foco de campo
   `--linea` 220 ms (se retira en 140 ms) · ficha en hover/foco `--levantar` 260 ms · separador activo
   `--separador` 240 ms (baja en 200 ms) · cajón `--cajon` 380 ms (se cierra en `--cajon-salida`
-  300 ms). Las fichas de categoría y la transición mesa ↔ hoja (etapas 5b.2 y 5b.3) se registran
-  al implementarse; objetivo: ciclo de cambio de categoría de 550–650 ms y mesa ↔ hoja de unos
-  540 ms.
+  300 ms) · fichas de categoría: abrir 550 ms, cerrar ~400 ms, cambiar 550–650 ms (ver
+  `movimiento.js`). La transición mesa ↔ hoja (etapa 5b.3) se registra al implementarse;
+  objetivo: unos 540 ms.
 - Detalle por efecto en [`motion-library.md`](motion-library.md).
 
 ## 4. Reglas de componentes

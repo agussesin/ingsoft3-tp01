@@ -14,7 +14,7 @@ como "Pendiente de análisis".
 | Nube de partículas interactiva | Pendiente de análisis | [Umbra Studio](https://www.framer.com/marketplace/templates/umbra-studio/) | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis |
 | Transiciones cinematográficas de scroll | Pendiente de análisis | Scrolltide (enlace pendiente de confirmar) | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis |
 | Microinteracciones de formularios | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis | Pendiente de análisis |
-| **SITIO · Sacar y guardar fichas de lugar** | Explicar un cambio de estado (categoría abierta o cerrada) | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | Click o Enter en una pestaña de categoría | Web Animations API (`transform`, `opacity`) | Recorrido de 24 px en lugar de 190 px; escalonado de 60 ms | Corte directo | Sin costo (código propio) | Aprobado · pendiente de implementar (etapa 5a) |
+| **SITIO · Sacar y guardar fichas de lugar** | Explicar un cambio de estado (categoría abierta o cerrada) | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | Pestaña de categoría (click, teclado) y Esc | Web Animations API (`transform`, `opacity`) + copia inerte de las fichas que vuelven | Pila plana: bajan 12 px desde el fichero; guardar es inmediato | Corte directo (sin animaciones ni copias) | Sin costo (código propio) | **Implementado (5b.2)** |
 | **SITIO · Apertura del cajón y separador activo** | Comunicar jerarquía (qué categoría está abierta) | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | Cambio de categoría | Transiciones CSS (`transform`) | Sin cajón; el separador sube 6 px | Sin transición: pila plana, borde verde interior en la pestaña activa | Sin costo (código propio) | **Implementado (5b.1)** |
 | **SITIO · Levantar la ficha de lugar** | Feedback (qué ficha se va a abrir) | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | Hover (solo con puntero real) y foco por teclado | Transiciones CSS (`transform`, `opacity` de la sombra) | Pila plana: sin levantar, solo media sombra | Sin transición; pila plana | Sin costo (código propio) | **Implementado (5b.1)** |
 | **SITIO · Microinteracciones** | Feedback a la acción | Propia (sistema SITIO) | Hover, presión y foco en botones, enlaces, pestañas y campos | Transiciones CSS | Sin cambios; el hover no aplica en táctil | Sin transición; los estados finales se mantienen | Sin costo (código propio) | **Implementado (5b.1)** |
@@ -47,20 +47,43 @@ el mismo camino):
 
 ### SITIO · Sacar y guardar fichas de lugar
 
-- **Propósito:** explicar que las fichas de lugar pertenecen a la categoría que se acaba de abrir.
-- **Elemento:** cada ficha de lugar del despliegue.
-- **Disparador:** pestaña de categoría (click o teclado). Cambiar de categoría primero guarda las
-  fichas visibles y después saca las nuevas.
-- **Duración y easing:** salida del cajón en 460 ms, con 160 ms de espera inicial y escalonado de 80 ms
-  (60 ms en mobile); guardado en 300 ms, escalonado de 50 ms, en orden inverso. Curva `cubic-bezier(0.2, 0, 0, 1)`.
-- **Trayectoria:** desde `translateY(+190px) translateZ(-120px) rotateX(-24deg)` con opacidad 0
-  hasta la pose de reposo de cada ficha (rotaciones de ±1.2° como máximo).
-- **Implementación:** Web Animations API (`element.animate`) con `fill: 'backwards'` al entrar y
-  `'forwards'` al salir; se espera `animation.finished` antes de cambiar el estado.
-- **Mobile:** recorrido vertical de 24 px, sin profundidad.
-- **Reduced motion:** las fichas aparecen y desaparecen sin transición.
-- **Rendimiento:** de 3 a 5 elementos, solo `transform` y `opacity`, una capa por ficha durante
-  la animación. Sin costo de bundle.
+- **Propósito:** explicar que las fichas de lugar pertenecen a la categoría que se acaba de abrir:
+  salen físicamente del cajón y vuelven a él.
+- **Elemento:** el `<li>` de cada ficha de lugar (la ficha `<button>` conserva su pose y su
+  hover; así ambos transforms no chocan).
+- **Disparador:** pestaña de categoría (click o teclado) y Esc. No se anima al cargar la página
+  ni al restaurar una vista desde la URL.
+- **Trayectoria (fichero 3D):** cada ficha parte de la boca del cajón (borde superior del frente),
+  abierta en abanico desde el centro del fichero: `perspective(900px) translate(dx, dy)
+  rotateX(-16deg) scale(0.86)` → reposo. Mientras se mueven, las fichas pasan **por detrás** del
+  frente y de los separadores (cambio de capa con `data-movimiento="fichas"` en la mesa), así que
+  emergen desde adentro. Para volver, el camino inverso hasta `rotateX(-12deg) scale(0.9)`.
+- **Tiempos** (`src/movimiento.js`, con tests):
+
+  | Transición | Fichas | Detalle | Total (4 fichas) |
+  |---|---|---|---|
+  | Abrir categoría | salen | espera 60 ms (arranca el cajón), 340 ms cada una, escalonado 50 ms, `--curva` | 550 ms |
+  | Cerrar categoría | vuelven | 180 ms cada una, escalonado 25 ms en orden inverso, `--curva-salida`; la pista aparece después (200 ms) | 395 ms |
+  | Cambiar categoría | vuelven y salen | las nuevas empiezan 40 ms antes de que termine la última vieja; 300 ms cada una, escalonado 40 ms | 595–635 ms |
+
+  A partir de la cuarta ficha, las demás salen junto con ella: el ciclo no crece con categorías
+  largas (nunca más de 650 ms).
+- **Sin mezclar categorías:** las fichas viejas se apagan entre el 30 % y el 70 % de su recorrido;
+  las nuevas son invisibles hasta el 20 % del suyo. Medido cada 10 ms: la última ficha vieja se ve
+  hasta los 230 ms y la primera nueva desde los 260 ms.
+- **Copia inerte:** las fichas que vuelven son una copia visual de la lista anterior (`inert`,
+  `aria-hidden`, sin ids ni eventos), que se borra al terminar. Las fichas reales de la nueva
+  categoría existen desde el primer instante.
+- **Interacción:** durante el movimiento las fichas no reciben clicks. Un nuevo click en una
+  pestaña interrumpe lo que esté en curso (cancela y borra la copia) y arranca la transición
+  nueva: nunca se apilan dos coreografías.
+- **Foco:** las pestañas conservan el foco. Si una ficha tenía el foco y la categoría se cierra
+  (Esc), el foco pasa a su pestaña (también sin movimiento).
+- **Mobile (pila plana):** las fichas bajan desde el fichero, que está arriba: `translateY(-12px)`
+  → 0 en 240 ms, escalonado 40 ms; guardar es inmediato.
+- **Reduced motion:** corte directo, idéntico a la etapa 4: sin animaciones, sin copias.
+- **Rendimiento:** solo `transform` y `opacity` sobre 3 a 5 elementos. Con la CPU 4× más lenta:
+  0 tareas largas y ningún cuadro de más de 34 ms.
 - **Licencia:** código propio.
 
 ### SITIO · Apertura del cajón y separador activo

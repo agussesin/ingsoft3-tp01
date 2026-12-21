@@ -1,0 +1,232 @@
+// Ejecuta el movimiento de SITIO en el DOM (Web Animations API).
+//
+// La lógica no espera a la animación: el estado, la URL y el foco cambian en
+// el mismo instante que sin movimiento. Esto solo anima lo visual:
+//   1. preparar(antes, despues) se llama ANTES de despachar la navegación.
+//      Interrumpe lo que esté en curso y, si hace falta, copia lo que sale
+//      (una copia inerte: sin ids, sin eventos, oculta a lectores de pantalla).
+//   2. Tras el commit, un useLayoutEffect anima lo que entra antes de pintar.
+// Con prefers-reduced-motion no se hace nada: queda el corte directo.
+
+import { useCallback, useLayoutEffect, useRef } from 'react'
+import {
+  CURVA,
+  CURVA_SALIDA,
+  clavePanel,
+  planFichas,
+  tipoDeTransicion,
+} from './movimiento'
+
+const SIN_MOVIMIENTO = '(prefers-reduced-motion: reduce)'
+const PILA_PLANA = '(max-width: 760px)'
+
+function coincide(consulta) {
+  return typeof window.matchMedia === 'function' && window.matchMedia(consulta).matches
+}
+
+// Copia visual e inerte de un elemento, en la misma posición, dentro de `capa`.
+function copiaInerte(original, capa) {
+  const copia = original.cloneNode(true)
+  const caja = original.getBoundingClientRect()
+  const base = capa.getBoundingClientRect()
+
+  copia.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'))
+  copia.removeAttribute('id')
+  copia.setAttribute('aria-hidden', 'true')
+  copia.inert = true
+  copia.classList.add('copia-movimiento')
+  Object.assign(copia.style, {
+    position: 'absolute',
+    left: `${caja.left - base.left}px`,
+    top: `${caja.top - base.top}px`,
+    width: `${caja.width}px`,
+    margin: '0',
+    pointerEvents: 'none',
+  })
+
+  capa.appendChild(copia)
+  return copia
+}
+
+// Desde dónde salen las fichas: la boca del cajón (borde superior del frente)
+// y el centro del fichero. Las fichas también se abren en abanico desde ahí.
+function bocaDelCajon(mesa) {
+  const frente = mesa.querySelector('.fichero__frente')?.getBoundingClientRect()
+  const objeto = mesa.querySelector('.fichero__objeto')?.getBoundingClientRect()
+
+  if (!frente || !objeto) {
+    return null
+  }
+
+  return { y: frente.top, x: objeto.left + objeto.width / 2 }
+}
+
+function trayecto(item, boca) {
+  const caja = item.getBoundingClientRect()
+
+  return {
+    dx: (boca.x - (caja.left + caja.width / 2)) * 0.6,
+    dy: Math.max(boca.y - caja.top, 0),
+  }
+}
+
+const REPOSO_3D = 'perspective(900px) translate(0px, 0px) rotateX(0deg) scale(1)'
+
+function dentroDelCajon({ dx, dy }, giro, escala) {
+  return `perspective(900px) translate(${dx}px, ${dy}px) rotateX(${giro}deg) scale(${escala})`
+}
+
+export function useCoreografia(raiz, vista) {
+  const pendiente = useRef(null)
+  const enCurso = useRef({ animaciones: [], copias: [], marcas: [], turno: 0 })
+
+  const interrumpir = useCallback(() => {
+    const actual = enCurso.current
+
+    actual.turno += 1
+    actual.animaciones.forEach((animacion) => animacion.cancel())
+    actual.copias.forEach((copia) => copia.remove())
+    actual.marcas.forEach((el) => el.removeAttribute('data-movimiento'))
+    actual.animaciones = []
+    actual.copias = []
+    actual.marcas = []
+    pendiente.current = null
+  }, [])
+
+  const preparar = useCallback((antes, despues) => {
+    interrumpir()
+
+    if (coincide(SIN_MOVIMIENTO) || !raiz.current) {
+      return
+    }
+
+    const tipo = tipoDeTransicion(antes, despues)
+    const mesa = raiz.current.querySelector('.mesa')
+    const lista = mesa?.querySelector('.despliegue__lista')
+    const plano = coincide(PILA_PLANA)
+
+    if (!['sacarFichas', 'guardarFichas', 'cambiarCategoria'].includes(tipo) || !mesa) {
+      return
+    }
+
+    const sale = tipo !== 'sacarFichas' && lista && !plano
+    const copia = sale ? copiaInerte(lista, mesa) : null
+
+    if (copia) {
+      enCurso.current.copias.push(copia)
+    }
+
+    pendiente.current = {
+      tipo,
+      plano,
+      copia,
+      antes: lista ? lista.children.length : 0,
+    }
+  }, [interrumpir, raiz])
+
+  const claveVista = `${vista.categoria ?? ''}|${clavePanel(vista.panel)}`
+
+  // Tras el commit y antes de pintar: anima lo que entra (y la copia que sale).
+  useLayoutEffect(() => {
+    const trabajo = pendiente.current
+    pendiente.current = null
+
+    if (!trabajo || !raiz.current) {
+      return
+    }
+
+    const mesa = raiz.current.querySelector('.mesa')
+    // Solo las fichas reales (la copia que sale también es una .despliegue__lista).
+    const nuevas = [...(mesa?.querySelectorAll('.despliegue > .despliegue__lista > li') ?? [])]
+    const pista = mesa?.querySelector('.despliegue__pista')
+    const boca = mesa ? bocaDelCajon(mesa) : null
+    const plan = planFichas(trabajo.tipo, {
+      antes: trabajo.antes,
+      despues: nuevas.length,
+      plano: trabajo.plano,
+    })
+    const actual = enCurso.current
+    const turno = actual.turno
+    const animaciones = []
+
+    if (!mesa || (!trabajo.plano && !boca)) {
+      interrumpir()
+      return
+    }
+
+    // Mientras se mueven: detrás del frente del fichero y sin recibir clicks.
+    mesa.setAttribute('data-movimiento', 'fichas')
+    actual.marcas.push(mesa)
+
+    if (trabajo.copia) {
+      ;[...trabajo.copia.children].forEach((item, i) => {
+        const tiempos = plan.guardar[i]
+        if (!tiempos) return
+        // Se apaga antes de terminar el recorrido: cuando sale la primera
+        // ficha nueva, ninguna vieja sigue visible (sin mezclar categorías).
+        animaciones.push(item.animate([
+          { transform: REPOSO_3D, opacity: 1 },
+          { opacity: 1, offset: 0.3 },
+          { opacity: 0, offset: 0.7 },
+          { transform: dentroDelCajon(trayecto(item, boca), -12, 0.9), opacity: 0 },
+        ], {
+          duration: tiempos.duracion,
+          delay: tiempos.retardo,
+          easing: CURVA_SALIDA,
+          fill: 'both',
+        }))
+      })
+    }
+
+    nuevas.forEach((item, i) => {
+      const tiempos = plan.sacar[i]
+      if (!tiempos) return
+      const desde = trabajo.plano
+        ? { transform: 'translateY(-12px)', opacity: 0 }
+        : { transform: dentroDelCajon(trayecto(item, boca), -16, 0.86), opacity: 0 }
+      const hasta = trabajo.plano
+        ? { transform: 'translateY(0px)', opacity: 1 }
+        : { transform: REPOSO_3D, opacity: 1 }
+
+      // Invisible al principio (todavía dentro del cajón), visible a mitad.
+      animaciones.push(item.animate([
+        desde,
+        { opacity: 0, offset: 0.2 },
+        { opacity: 1, offset: 0.5 },
+        hasta,
+      ], {
+        duration: tiempos.duracion,
+        delay: tiempos.retardo,
+        easing: CURVA,
+        fill: 'backwards',
+      }))
+    })
+
+    if (pista && plan.pista) {
+      animaciones.push(pista.animate([
+        { transform: 'translateY(4px)', opacity: 0 },
+        { transform: 'translateY(0px)', opacity: 1 },
+      ], {
+        duration: plan.pista.duracion,
+        delay: plan.pista.retardo,
+        easing: CURVA,
+        fill: 'backwards',
+      }))
+    }
+
+    actual.animaciones.push(...animaciones)
+
+    Promise.allSettled(animaciones.map((animacion) => animacion.finished))
+      .then(() => {
+        // Si otra transición empezó mientras tanto, ya limpió esta.
+        if (enCurso.current.turno === turno) {
+          interrumpir()
+        }
+      })
+  }, [claveVista, interrumpir, raiz])
+
+  // Al desmontar no quedan copias ni marcas.
+  useLayoutEffect(() => interrumpir, [interrumpir])
+
+  return { preparar, interrumpir }
+}

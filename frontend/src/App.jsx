@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -27,6 +28,7 @@ import {
   fechaParaInput,
   normalizarReserva,
 } from './reservas'
+import { useCoreografia } from './useCoreografia'
 import Aviso from './componentes/Aviso'
 import Mesa from './componentes/Mesa'
 import Panel from './componentes/Panel'
@@ -65,15 +67,38 @@ function App() {
 
   // Elemento que abrió el panel: recibe el foco al volver al fichero.
   const origen = useRef(null)
+  const principal = useRef(null)
+  const coreografia = useCoreografia(principal, vista)
 
+  // Toda navegación iniciada por el usuario pasa por acá: primero se prepara
+  // el movimiento (con la vista que se ve ahora) y después cambia el estado.
   function ir(accion, elemento) {
+    const siguiente = navegar(vista, accion)
+
     if (elemento && !panel) {
       origen.current = elemento
     }
 
+    // Si las fichas de lugar se van y una tenía el foco, pasa a su pestaña.
+    const despliegue = document.getElementById('despliegue-lugares')
+    if (
+      !siguiente.panel
+      && siguiente.categoria !== vista.categoria
+      && despliegue?.contains(document.activeElement)
+    ) {
+      document.querySelector('.pestana--activa')?.focus({ preventScroll: true })
+    }
+
+    coreografia.preparar(vista, siguiente)
     setInteractuo(true)
     despachar(accion)
   }
+
+  // Esc vive en un listener de document: usa siempre la versión actual de ir.
+  const irActual = useRef(ir)
+  useLayoutEffect(() => {
+    irActual.current = ir
+  })
 
   const cargarReservas = useCallback(async () => {
     try {
@@ -99,15 +124,17 @@ function App() {
     reemplazarHash(hash)
   }, [hash])
 
-  // …y una edición manual de la URL se refleja en la vista.
+  // …y una edición manual de la URL se refleja en la vista (sin animación).
+  const { interrumpir } = coreografia
   useEffect(() => {
     function alCambiarHash() {
+      interrumpir()
       despachar({ tipo: 'restaurar', estado: hashAEstado(window.location.hash) })
     }
 
     window.addEventListener('hashchange', alCambiarHash)
     return () => window.removeEventListener('hashchange', alCambiarHash)
-  }, [])
+  }, [interrumpir])
 
   // Esc vuelve un nivel, salvo con el foco en un campo (no se pierde lo cargado).
   useEffect(() => {
@@ -120,8 +147,7 @@ function App() {
         return
       }
 
-      setInteractuo(true)
-      despachar({ tipo: 'volverUnNivel' })
+      irActual.current({ tipo: 'volverUnNivel' })
     }
 
     document.addEventListener('keydown', alPresionar)
@@ -263,7 +289,7 @@ function App() {
         onVerReservas={verReservas}
       />
 
-      <main className="principal">
+      <main className="principal" ref={principal}>
         <Mesa
           archivo={archivo}
           categoriaActiva={vista.categoria}
