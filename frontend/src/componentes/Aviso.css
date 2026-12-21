@@ -1,0 +1,8 @@
+.aviso {
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--error);
+  background: var(--papel-2);
+  color: var(--error);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}

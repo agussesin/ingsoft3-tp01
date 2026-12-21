@@ -7,11 +7,16 @@ import {
 } from './api'
 
 import {
+  dosDigitos,
   esFechaFutura,
   fechaParaInput,
   normalizarReserva,
-  textoPersonas,
+  textoCantidadReservas,
 } from './reservas'
+import Aviso from './componentes/Aviso'
+import FichaReserva from './componentes/FichaReserva'
+import FormularioReserva from './componentes/FormularioReserva'
+import Portada from './componentes/Portada'
 
 const FORMULARIO_INICIAL = {
   nombreCliente: '',
@@ -118,173 +123,80 @@ function App() {
     }
   }
 
+  const enFormulario = vista === 'formulario'
+
   return (
-    <div className="app">
-      <header className="encabezado">
-        <div>
-          <h1>Reservas UCC · Gestión de reservas</h1>
-        </div>
+    <div className="escena">
+      <Portada
+        totalReservas={cargando ? null : reservas.length}
+        onNuevaReserva={abrirNuevaReserva}
+        onVerReservas={() => setVista('lista')}
+      />
 
-        <nav>
-          <button
-            className="boton secundario"
-            onClick={() => setVista('lista')}
-          >
-            Ver reservas
-          </button>
+      <main className="mesa">
+        {!enFormulario && <Aviso mensaje={error} />}
 
-          <button
-            className="boton principal"
-            onClick={abrirNuevaReserva}
-          >
-            Nueva reserva
-          </button>
-        </nav>
-      </header>
-
-      <main>
-        {error && <p className="mensaje-error" role="alert">{error}</p>}
-
-        {vista === 'formulario' ? (
-          <section className="panel formulario-panel">
-            <div className="titulo-seccion">
-              <div>
-                <p className="etiqueta">Formulario</p>
-                <h2>
-                  {reservaEditada
-                    ? 'Editar reserva'
-                    : 'Crear reserva'}
-                </h2>
-              </div>
-            </div>
-
-            <form onSubmit={guardarReserva}>
-              <label>
-                Reserva a nombre de
-                <input
-                  name="nombreCliente"
-                  value={formulario.nombreCliente}
-                  onChange={actualizarCampo}
-                  maxLength="100"
-                  required
-                />
-              </label>
-
-              <label>
-                Lugar
-                <input
-                  name="lugar"
-                  value={formulario.lugar}
-                  onChange={actualizarCampo}
-                  maxLength="100"
-                  required
-                />
-              </label>
-
-              <label>
-                Fecha y hora
-                <input
-                  type="datetime-local"
-                  name="fechaHora"
-                  value={formulario.fechaHora}
-                  onChange={actualizarCampo}
-                  min={fechaParaInput(new Date())}
-                  required
-                />
-              </label>
-
-              <label>
-                Cantidad de personas
-                <input
-                  type="number"
-                  name="cantidadPersonas"
-                  value={formulario.cantidadPersonas}
-                  onChange={actualizarCampo}
-                  min="1"
-                  max="20"
-                  required
-                />
-              </label>
-
-              <div className="acciones-formulario">
-                <button
-                  type="button"
-                  className="boton secundario"
-                  onClick={() => setVista('lista')}
-                >
-                  Cancelar
-                </button>
-
-                <button
-                  type="submit"
-                  className="boton principal"
-                >
-                  Guardar reserva
-                </button>
-              </div>
-            </form>
-          </section>
+        {enFormulario ? (
+          <FormularioReserva
+            formulario={formulario}
+            editando={reservaEditada !== null}
+            aviso={<Aviso mensaje={error} />}
+            onCambio={actualizarCampo}
+            onGuardar={guardarReserva}
+            onCancelar={() => setVista('lista')}
+          />
         ) : (
-          <section>
-            <div className="titulo-seccion">
-              <div>
-                <p className="etiqueta">Agenda</p>
-                <h2>Próximas reservas</h2>
-              </div>
+          <section className="hoja" aria-labelledby="titulo-agenda">
+            <span className="hoja__lengueta mono" aria-hidden="true">
+              Archivo completo
+            </span>
 
-              <span className="contador">
-                {reservas.length} en total
-              </span>
+            <div className="hoja__contenido">
+              <header className="cabecera">
+                <span className="cabecera__numero" aria-hidden="true">
+                  {cargando ? '—' : dosDigitos(reservas.length)}
+                </span>
+                <p className="mono">
+                  Agenda ·{' '}
+                  {cargando
+                    ? 'abriendo el archivo'
+                    : textoCantidadReservas(reservas.length)}
+                </p>
+                <h2 id="titulo-agenda">Próximas reservas</h2>
+              </header>
+
+              {cargando ? (
+                <div className="estado">
+                  <div className="estado__fichas" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+                  <p className="mono">Cargando reservas...</p>
+                </div>
+              ) : reservas.length === 0 ? (
+                <div className="estado">
+                  <h3 className="estado__titulo">
+                    Todavía no hay reservas
+                  </h3>
+                  <p className="estado__nota">
+                    Creá la primera para comenzar.
+                  </p>
+                </div>
+              ) : (
+                <div className="lista-reservas">
+                  {reservas.map((reserva, indice) => (
+                    <FichaReserva
+                      key={reserva.id}
+                      reserva={reserva}
+                      numero={indice + 1}
+                      onEditar={editarReserva}
+                      onEliminar={eliminarReserva}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
-
-            {cargando ? (
-              <p className="estado">Cargando reservas...</p>
-            ) : reservas.length === 0 ? (
-              <div className="panel estado">
-                <h3>Todavía no hay reservas</h3>
-                <p>Creá la primera para comenzar.</p>
-              </div>
-            ) : (
-              <div className="grilla">
-                {reservas.map((reserva) => (
-                  <article className="panel tarjeta" key={reserva.id}>
-                    <div>
-                      <p className="fecha">
-                        {new Date(
-                          reserva.fechaHora,
-                        ).toLocaleString('es-AR')}
-                      </p>
-
-                      <h3>{reserva.lugar}</h3>
-                      <p>{reserva.nombreCliente}</p>
-                      <p>
-                        {textoPersonas(
-                          reserva.cantidadPersonas,
-                        )}
-                      </p>
-                    </div>
-
-                    <div className="acciones-tarjeta">
-                      <button
-                        className="boton secundario"
-                        onClick={() => editarReserva(reserva)}
-                      >
-                        Editar
-                      </button>
-
-                      <button
-                        className="boton peligro"
-                        onClick={() =>
-                          eliminarReserva(reserva.id)
-                        }
-                      >
-                        Eliminar
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
           </section>
         )}
       </main>

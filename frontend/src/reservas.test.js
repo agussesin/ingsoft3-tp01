@@ -197,6 +197,18 @@ describe('formatos de la ficha', () => {
     const fecha = new Date(2027, 0, 8, 9, 5)
 
     expect(horaCorta(fecha)).toBe('09:05')
-    expect(fechaCorta(fecha)).toBe('vie 08.01')
+    expect(fechaCorta(fecha, new Date(2027, 5, 1))).toBe('vie 08.01')
+  })
+
+  it('agrega el año solo si no es el actual', () => {
+    const fecha = new Date(2027, 0, 8, 9, 5)
+
+    expect(fechaCorta(fecha, new Date(2026, 11, 20))).toBe('vie 08.01.2027')
+  })
+
+  it('usa la fecha actual por defecto', () => {
+    const hoy = new Date()
+
+    expect(fechaCorta(hoy)).not.toMatch(/\.\d{4}$/)
   })
 })

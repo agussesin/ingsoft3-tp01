@@ -1,0 +1,46 @@
+/* Tokens de SITIO. Fuente de verdad: docs/design/design-direction.md */
+
+:root {
+  /* Color por rol */
+  --marfil: #f2ece1;       /* fondo (sala) */
+  --papel: #fbf8f1;        /* superficie: fichas y hojas */
+  --papel-2: #f6f1e7;      /* superficie alternada */
+  --papel-sep: #e8dfcd;    /* separadores y carga */
+  --canto: #d9d0bf;        /* canto del papel, bordes */
+  --tinta: #171613;        /* texto principal, filetes */
+  --secundario: #5f5a51;   /* metadatos y etiquetas */
+  --verde: #1f5a40;        /* único acento: acción principal y foco */
+  --verde-osc: #174532;    /* sombra sólida del botón */
+  --error: #a3152f;        /* carmín: solo errores reales */
+
+  /* Tipografía */
+  --serif: Newsreader, Georgia, 'Times New Roman', serif;
+  --sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+
+  /* Espaciado y composición */
+  --margen: clamp(16px, 5vw, 64px);
+  --ancho-max: 1360px;
+  --toque: 44px;           /* objetivo táctil mínimo */
+  --campo: 48px;           /* alto de botones principales y campos */
+
+  /* Bordes y sombras */
+  --canto-ancho: 3px;
+  --filete: 2px solid var(--tinta);
+  --sombra-ficha:
+    0 1px 0 rgb(23 22 19 / 6%),
+    0 14px 28px -16px rgb(23 22 19 / 42%),
+    0 4px 8px -6px rgb(23 22 19 / 18%);
+  --sombra-hoja:
+    0 1px 0 rgb(23 22 19 / 6%),
+    0 40px 70px -36px rgb(23 22 19 / 55%),
+    0 14px 24px -16px rgb(23 22 19 / 30%);
+
+  /* Foco */
+  --foco: 2px solid var(--verde);
+  --foco-separacion: 3px;
+
+  /* Movimiento: una sola curva */
+  --curva: cubic-bezier(0.2, 0, 0, 1);
+  --rapido: 160ms;
+}

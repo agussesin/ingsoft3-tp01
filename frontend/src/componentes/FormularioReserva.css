@@ -1,0 +1,56 @@
+.formulario {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.formulario__campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.campo {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.campo input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--campo);
+  padding: 0.5rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--tinta);
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--serif);
+  font-size: 1.375rem;
+  font-weight: 400;
+}
+
+/* Foco del campo: el borde inferior pasa a 2 px verde, sin mover el texto */
+.campo input:focus-visible {
+  outline: none;
+  border-bottom: 2px solid var(--verde);
+  padding-bottom: calc(0.5rem - 1px);
+}
+
+.formulario__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+@media (max-width: 760px) {
+  .formulario__campos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .campo input {
+    font-size: 1.25rem;
+  }
+}

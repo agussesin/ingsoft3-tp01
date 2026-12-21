@@ -1,0 +1,98 @@
+.ficha-reserva {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  grid-template-areas:
+    'hora lugar'
+    'hora datos'
+    'hora acciones';
+  gap: 0.25rem 1.5rem;
+  padding: 1rem 1.25rem;
+  background: var(--papel-2);
+}
+
+.ficha-reserva:nth-child(even) {
+  background: transparent;
+}
+
+.ficha-reserva__hora {
+  grid-area: hora;
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+}
+
+.ficha-reserva__hora .mono {
+  color: var(--secundario);
+}
+
+.ficha-reserva__hora strong {
+  font-family: var(--serif);
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ficha-reserva__lugar {
+  grid-area: lugar;
+  align-self: end;
+  font-family: var(--serif);
+  font-size: 1.375rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.ficha-reserva__datos {
+  grid-area: datos;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+}
+
+.ficha-reserva__datos div {
+  display: grid;
+  min-width: 0;
+}
+
+.ficha-reserva__datos dt {
+  color: var(--secundario);
+  font-size: 0.6875rem;
+}
+
+.ficha-reserva__datos dd {
+  overflow-wrap: anywhere;
+}
+
+.ficha-reserva__acciones {
+  grid-area: acciones;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+
+@media (max-width: 760px) {
+  .ficha-reserva {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'hora'
+      'lugar'
+      'datos'
+      'acciones';
+    padding: 1rem;
+  }
+
+  .ficha-reserva__hora {
+    grid-auto-flow: column;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .ficha-reserva__hora strong {
+    font-size: 1.625rem;
+  }
+
+  .ficha-reserva__acciones {
+    margin-top: 0.5rem;
+    gap: 0 1.5rem;
+  }
+}

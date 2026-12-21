@@ -167,11 +167,15 @@ export function horaCorta(fecha) {
   return `${dosDigitos(valor.getHours())}:${dosDigitos(valor.getMinutes())}`
 }
 
-export function fechaCorta(fecha) {
+// El año solo aparece si no es el actual, para no confundir reservas lejanas.
+export function fechaCorta(fecha, ahora = new Date()) {
   const valor = new Date(fecha)
   const dia = valor
     .toLocaleDateString('es-AR', { weekday: 'short' })
     .replace('.', '')
+  const anio = valor.getFullYear() === new Date(ahora).getFullYear()
+    ? ''
+    : `.${valor.getFullYear()}`
 
-  return `${dia} ${dosDigitos(valor.getDate())}.${dosDigitos(valor.getMonth() + 1)}`
+  return `${dia} ${dosDigitos(valor.getDate())}.${dosDigitos(valor.getMonth() + 1)}${anio}`
 }
