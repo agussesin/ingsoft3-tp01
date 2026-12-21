@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { clavePanel } from '../movimiento'
+import { focoSinDesplazar } from '../useCoreografia'
 import {
   buscarLugar,
   codigoLugar,
@@ -51,7 +52,9 @@ function Panel({
       return
     }
 
-    destino?.focus()
+    // Desktop: el panel ya ocupa el escenario; con movimiento, la hoja todavía
+    // está subiendo y el foco no debe desplazar la página.
+    destino?.focus({ preventScroll: focoSinDesplazar() })
   }, [clave, enfocar])
 
   let lengueta

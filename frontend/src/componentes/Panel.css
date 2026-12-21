@@ -2,6 +2,7 @@
 
 .panel {
   position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -32,6 +33,16 @@
   display: grid;
   gap: 1.5rem;
   padding: 1.25rem clamp(1rem, 3vw, 2.25rem) 2.25rem;
+}
+
+/* Mientras sube no recibe clicks (el teclado y el foco no se ven afectados) */
+.panel[data-movimiento='entrando'] {
+  pointer-events: none;
+}
+
+/* Copia inerte de la hoja que se va: por debajo de la mesa y de la hoja nueva */
+.principal > .copia-movimiento {
+  z-index: 0;
 }
 
 /* ── Cabecera: número grande + metadatos + título ── */

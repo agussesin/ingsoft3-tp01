@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   TIEMPOS,
   clavePanel,
+  planEscena,
   planFichas,
   retardoEscalonado,
   tipoDeTransicion,
@@ -102,5 +103,40 @@ describe('plan de fichas', () => {
   it('no planifica nada para la mesa ni para las hojas', () => {
     expect(planFichas('abrir', { antes: 4, despues: 4 }).total).toBe(0)
     expect(planFichas('ninguna').total).toBe(0)
+  })
+})
+
+describe('plan de la escena', () => {
+  it('mesa ↔ hoja dura unos 540 ms en desktop', () => {
+    expect(planEscena('abrir').total).toBe(540)
+    expect(planEscena('cerrar').total).toBeLessThanOrEqual(540)
+    expect(planEscena('cerrar').total).toBeGreaterThanOrEqual(480)
+  })
+
+  it('el cambio entre hojas es más corto', () => {
+    expect(planEscena('cambiarHoja').total).toBeLessThan(planEscena('abrir').total)
+    expect(planEscena('cambiarHoja').total).toBeLessThanOrEqual(450)
+  })
+
+  it('al abrir, la hoja sube mientras la mesa baja', () => {
+    const { mesa, hoja } = planEscena('abrir').piezas
+
+    expect(hoja.retardo).toBeLessThan(mesa.retardo + mesa.duracion)
+  })
+
+  it('al cerrar, la mesa vuelve mientras la hoja baja', () => {
+    const { mesa, hoja } = planEscena('cerrar').piezas
+
+    expect(mesa.retardo).toBeLessThan(hoja.retardo + hoja.duracion)
+  })
+
+  it('en una columna todo es más corto y solo entra lo nuevo', () => {
+    expect(planEscena('abrir', false).total).toBe(280)
+    expect(Object.keys(planEscena('cerrar', false).piezas)).toEqual(['mesa'])
+    expect(planEscena('cambiarHoja', false).total).toBe(240)
+  })
+
+  it('no hay escena para las fichas de categoría', () => {
+    expect(planEscena('sacarFichas').total).toBe(0)
   })
 })

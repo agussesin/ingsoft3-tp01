@@ -95,8 +95,8 @@ Se cargan solo los pesos y estilos usados, con `font-display: swap`.
   `--linea` 220 ms (se retira en 140 ms) · ficha en hover/foco `--levantar` 260 ms · separador activo
   `--separador` 240 ms (baja en 200 ms) · cajón `--cajon` 380 ms (se cierra en `--cajon-salida`
   300 ms) · fichas de categoría: abrir 550 ms, cerrar ~400 ms, cambiar 550–650 ms (ver
-  `movimiento.js`). La transición mesa ↔ hoja (etapa 5b.3) se registra al implementarse;
-  objetivo: unos 540 ms.
+  `movimiento.js`) · mesa → hoja 540 ms · hoja → mesa 520 ms · hoja → hoja 440 ms (en una
+  columna: 240–280 ms) · volumen del fichero: ±1.5°, hasta 5 px, solo con puntero fino.
 - Detalle por efecto en [`motion-library.md`](motion-library.md).
 
 ## 4. Reglas de componentes
@@ -153,9 +153,9 @@ Se cargan solo los pesos y estilos usados, con `font-display: swap`.
   **No** se navega por niveles con el botón Atrás (por ahora).
 - **Después de guardar** se recargan los datos y se abre el panel del lugar de la reserva
   guardada.
-- **Transición:** en esta etapa el cambio entre mesa y panel es inmediato. La retirada del fichero
-  y la extracción de la ficha quedan para la etapa 5b (ver `motion-library.md`); con
-  `prefers-reduced-motion` seguirá siendo inmediato.
+- **Transición:** el fichero baja mientras la hoja sube desde su frente; al volver, el mismo
+  gesto en sentido inverso; entre hojas, un cambio corto (ver `motion-library.md`). El estado,
+  la URL y el foco cambian al instante; con `prefers-reduced-motion` el cambio es inmediato.
 
 ## 6. Categorías y lugares
 
@@ -213,7 +213,8 @@ en todos los pares de texto; la app es completamente funcional sin animaciones y
 
 ## 10. Descartes
 
-- Seguimiento del cursor sobre el fichero (±3°): competía con el motivo principal.
+- Seguimiento del cursor sobre el fichero a ±3°: competía con el motivo principal. Se retomó en
+  5b.3, a pedido, como «volumen del fichero»: ±1.5°, suavizado y congelado durante las transiciones.
 - Sellos Confirmada/Pendiente: la API no tiene ese estado.
 - Selector de categoría en el formulario y clasificación por palabras clave.
 - Texto "Edición 2027" (dato inventado): el registro superior muestra el total real de fichas.

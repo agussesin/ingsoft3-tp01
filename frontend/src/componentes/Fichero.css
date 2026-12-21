@@ -25,6 +25,23 @@
   filter: blur(18px);
 }
 
+/* Envoltorio del volumen (useVolumen escribe su transform). Ocupa la caja
+   del fichero y conserva el contexto 3D para que la perspectiva siga
+   aplicándose al objeto. */
+/* Volumen (useVolumen): envoltorio que solo recibe el giro del puntero.
+   Comparte el contexto 3D del objeto, así que no debe interceptar clicks:
+   las partes inclinadas hacia atrás quedarían detrás de su plano. */
+.fichero__volumen {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.fichero__volumen > .fichero__objeto {
+  pointer-events: auto;
+}
+
 .fichero__objeto {
   position: absolute;
   left: 50%;
@@ -192,6 +209,12 @@
     height: auto;
     margin-bottom: 0;
     perspective: none;
+  }
+
+  .fichero__volumen {
+    position: relative;
+    inset: auto;
+    transform: none !important;
   }
 
   .fichero__sombra {

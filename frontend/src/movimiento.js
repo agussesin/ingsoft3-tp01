@@ -27,6 +27,57 @@ export const TIEMPOS = {
   pista: { adelanto: 60, duracion: 200 },
 }
 
+// Mesa ↔ hoja y hoja ↔ hoja. Cada pieza: { retardo, duracion } en ms.
+// Desktop: el fichero baja mientras la hoja sube desde su frente (y al revés).
+// Una columna (≤1024 px): el panel reemplaza a la mesa en el flujo; solo entra
+// lo nuevo, con un recorrido corto.
+export const ESCENA = {
+  escritorio: {
+    abrir: {
+      mesa: { retardo: 0, duracion: 300 }, // baja y se apaga (salida)
+      origen: { retardo: 0, duracion: 120 }, // la ficha de lugar cede su sitio
+      hoja: { retardo: 100, duracion: 440 }, // sube desde el frente
+      contenido: { retardo: 340, duracion: 200 },
+    },
+    cerrar: {
+      contenido: { retardo: 0, duracion: 90 },
+      hoja: { retardo: 60, duracion: 280 }, // baja hasta el frente (salida)
+      mesa: { retardo: 140, duracion: 380 }, // sube a su sitio
+    },
+    cambiarHoja: {
+      hoja: { retardo: 0, duracion: 160 }, // la anterior baja un poco (salida)
+      nueva: { retardo: 120, duracion: 320 },
+    },
+  },
+  columna: {
+    abrir: { hoja: { retardo: 0, duracion: 280 } },
+    cerrar: { mesa: { retardo: 0, duracion: 240 } },
+    cambiarHoja: { nueva: { retardo: 0, duracion: 240 } },
+  },
+}
+
+// Recorridos (px). La caída de la mesa se limita al 20 % del alto visible.
+export const RECORRIDO = {
+  caidaMesa: 160,
+  escalaMesa: 0.96,
+  escalaHoja: 0.92,
+  bajaHojaAnterior: 24,
+  subeHojaNueva: 32,
+  columna: 24,
+  columnaMesa: 16,
+}
+
+export function planEscena(tipo, escritorio = true) {
+  const plan = ESCENA[escritorio ? 'escritorio' : 'columna'][tipo] ?? null
+
+  if (!plan) {
+    return { piezas: {}, total: 0 }
+  }
+
+  const total = Math.max(...Object.values(plan).map((p) => p.retardo + p.duracion))
+  return { piezas: plan, total }
+}
+
 // Identidad visual de un panel: la vista previa del formulario no cuenta.
 export function clavePanel(panel) {
   if (!panel) {

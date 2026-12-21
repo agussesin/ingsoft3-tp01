@@ -18,9 +18,10 @@ como "Pendiente de análisis".
 | **SITIO · Apertura del cajón y separador activo** | Comunicar jerarquía (qué categoría está abierta) | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | Cambio de categoría | Transiciones CSS (`transform`) | Sin cajón; el separador sube 6 px | Sin transición: pila plana, borde verde interior en la pestaña activa | Sin costo (código propio) | **Implementado (5b.1)** |
 | **SITIO · Levantar la ficha de lugar** | Feedback (qué ficha se va a abrir) | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | Hover (solo con puntero real) y foco por teclado | Transiciones CSS (`transform`, `opacity` de la sombra) | Pila plana: sin levantar, solo media sombra | Sin transición; pila plana | Sin costo (código propio) | **Implementado (5b.1)** |
 | **SITIO · Microinteracciones** | Feedback a la acción | Propia (sistema SITIO) | Hover, presión y foco en botones, enlaces, pestañas y campos | Transiciones CSS | Sin cambios; el hover no aplica en táctil | Sin transición; los estados finales se mantienen | Sin costo (código propio) | **Implementado (5b.1)** |
-| **SITIO · Extraer la ficha al panel** | Explicar un cambio de estado y construir identidad (motivo principal) | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | Click en una ficha de lugar, `Nueva reserva` o `Ver reservas` | Web Animations API con FLIP | Panel dentro del flujo; FLIP corto o fundido | Corte directo; el foco se mueve igual | Sin costo (código propio) | Aprobado · pendiente de implementar (etapa 5b) |
-| **SITIO · Devolver la ficha a su sitio** | Explicar un cambio de estado (volver un nivel) | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | Breadcrumb, Esc o `Cancelar` | Web Animations API (FLIP inverso) | Igual que la extracción, en sentido inverso | Corte directo; el foco vuelve al origen | Sin costo (código propio) | Aprobado · pendiente de implementar (etapa 5b) |
-| SITIO · Seguimiento del cursor sobre el fichero | — | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | `pointermove` | — | — | — | — | **Descartado**: competía con el motivo principal |
+| **SITIO · Retirar el fichero y subir la hoja** | Explicar un cambio de estado y construir identidad (motivo principal) | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | Click en una ficha de lugar, `Nueva reserva` o `Ver reservas` | Web Animations API (`transform`, `opacity`) | Una columna: no hay mesa que bajar; lengüeta y hoja suben 24 px en 280 ms | Corte directo; el foco se mueve igual | Sin costo (código propio) | **Implementado (5b.3)** |
+| **SITIO · Devolver la hoja al fichero** | Explicar un cambio de estado (volver un nivel) | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | `← Fichero`, Esc (fuera de campos) o `Cancelar` sin vista previa | Web Animations API + copia inerte de la hoja que baja | Una columna: la mesa sube 16 px en 240 ms | Corte directo; el foco vuelve al origen | Sin costo (código propio) | **Implementado (5b.3)** |
+| **SITIO · Cambiar de hoja** | Explicar un cambio de estado (otra hoja sobre la mesa) | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | Editar, `Cancelar` con vista previa, `Ver reservas` desde el formulario, guardar | Web Animations API + copia inerte de la hoja anterior | Una columna: solo entra la nueva (24 px, 240 ms) | Corte directo | Sin costo (código propio) | **Implementado (5b.3)** |
+| **SITIO · Volumen del fichero** | Construir identidad (el fichero es un objeto físico) | [`f-ficha.html`](../../design-explorations/f-ficha.html) (propia) | `pointermove` sobre el fichero (solo puntero fino con hover) | `requestAnimationFrame` + interpolación, en un envoltorio propio | Sin efecto (táctil, ≤760 px) | Sin efecto | Sin costo (código propio) | **Implementado (5b.3)**, a pedido; antes descartado |
 
 Las filas de Louver, Scroll Shaders, Umbra Studio y Scrolltide quedan **fuera de Reservas**:
 la dirección aprobada (SITIO, ver [`design-direction.md`](design-direction.md)) no usa WebGL,
@@ -28,20 +29,22 @@ shaders, partículas ni scroll cinematográfico. Siguen pendientes como candidat
 
 ## Motivo de movimiento de SITIO
 
-**Retirar y devolver una ficha.** Todos los efectos de Reservas son variaciones de ese gesto,
-con la misma curva y la misma dirección (la ficha sale desde abajo y desde atrás, y vuelve por
-el mismo camino):
+**Sacar del fichero y devolver.** Todos los efectos de Reservas son variaciones de ese gesto,
+con las mismas curvas y la misma dirección: lo que se abre sale del fichero hacia arriba (las
+fichas desde la boca del cajón, la hoja desde su frente mientras el fichero baja) y vuelve por el
+mismo camino:
 
 - Dos curvas con roles fijos: `--curva: cubic-bezier(0.2, 0, 0, 1)` para entradas y
   `--curva-salida: cubic-bezier(0.3, 0, 0.8, 0.15)` solo para salidas, de modo que volver es el
   mismo gesto en sentido inverso.
-- Un solo foco de movimiento por pantalla: mientras se extrae una ficha, el resto queda quieto
-  (las fichas de lugar se atenúan al 35 % sin moverse).
+- Un solo foco de movimiento por pantalla: mientras la hoja sube o baja, el resto queda quieto
+  (el volumen del fichero se congela durante cualquier transición).
 - Solo se animan `transform` y `opacity`. Nada en loop ni ligado al scroll.
 - La app es completamente funcional sin animaciones: la versión sin movimiento (etapa 4) se
   implementa y prueba antes que el motion.
 - Ninguna animación oculta, demora indefinidamente ni duplica botones, campos, `<article>`,
-  headings o el `role="alert"`. Nunca hay dos paneles montados a la vez.
+  headings o el `role="alert"`. Nunca hay dos paneles **interactivos** a la vez: lo que sale es
+  una copia visual inerte (`inert`, `aria-hidden`, sin ids ni eventos) que se borra al terminar.
 
 ## Notas por efecto
 
@@ -141,39 +144,90 @@ el mismo camino):
   aparece entera).
 - **Licencia:** código propio.
 
-### SITIO · Extraer la ficha al panel (motivo principal)
+### SITIO · Retirar el fichero y subir la hoja (motivo principal)
 
-- **Propósito:** explicar que el detalle es la misma ficha, ahora sobre la mesa; es el gesto que
-  identifica a SITIO.
-- **Elemento:** el panel (lengüeta y hoja), animado desde el rectángulo de la ficha de origen.
-  El origen es la ficha de lugar, o el frente del fichero para `Nueva reserva` y `Ver reservas`.
-- **Disparador:** click en una ficha de lugar, `Nueva reserva` o `Ver reservas`.
-- **Duración y easing:** 560 ms, `cubic-bezier(0.2, 0, 0, 1)`. Fotogramas clave: origen
-  (escala igual a la ficha) → 30 %: sube 28 px, `translateZ(70px)`, escala ×1.04 y rotación de −1.6° →
-  55 %: avanza el 35 % del recorrido hacia la vista final → estado final sin transform. El
-  contenido aparece con un fundido de 200 ms a partir de los 340 ms.
-- **Implementación:** FLIP con Web Animations API (`getBoundingClientRect` del origen y del panel,
-  en un `useLayoutEffect`). La ficha de origen queda con `visibility: hidden` mientras está extraída.
-  El foco pasa al `h2` del panel.
-- **Mobile:** el panel va dentro del flujo; FLIP con menos recorrido o un fundido breve si el
-  origen queda fuera de pantalla.
-- **Reduced motion:** el panel aparece sin transición; el foco se mueve igual.
-- **Rendimiento:** un elemento, `transform` y `opacity`. La escala no uniforme deforma el texto,
-  por eso el contenido aparece después. Medir en DevTools Performance (sin long tasks).
+- **Propósito:** explicar que la hoja sale del fichero y ocupa la mesa; es el gesto que
+  identifica a SITIO. `Nueva reserva`, `Ver reservas` y las fichas de lugar usan el mismo.
+- **Elementos:** `.mesa` (baja), `.panel` (sube) y `.panel__contenido` (aparece al final). Si el
+  origen es una ficha de lugar, esa ficha cede su sitio con un fundido de 120 ms.
+- **Duración y easing (desktop, 540 ms):**
+
+  | Pieza | Retardo | Duración | Curva | Movimiento |
+  |---|---|---|---|---|
+  | Mesa | 0 | 300 ms | `--curva-salida` | baja `min(160 px, 20 % del alto)`, escala 0.96; opacidad 1 hasta el 65 %, luego 0 |
+  | Ficha de origen | 0 | 120 ms | `--curva-salida` | opacidad 1 → 0 |
+  | Hoja | 100 ms | 440 ms | `--curva` | desde el frente del fichero (medido antes del cambio), escala 0.92 → reposo; opaca al 30 % |
+  | Contenido | 340 ms | 200 ms | `--curva` | sube 6 px y aparece |
+
+- **Implementación:** `useCoreografia` (Web Animations API). `preparar()` mide el frente del
+  fichero antes de despachar; un `useLayoutEffect` anima tras el commit. La mesa queda visible
+  (`data-movimiento="saliendo"`) pero inerte mientras baja. El estado, la URL y el foco cambian al
+  instante; el foco no desplaza la página (`preventScroll` en desktop con movimiento).
+- **Mobile y tablet (≤1024 px):** la mesa sale del flujo (no hay nada que bajar). Lengüeta y hoja
+  suben 24 px con fundido en 280 ms; se anima a los hijos del panel, no al panel, para que el
+  `scrollIntoView` que lo trae a la vista no cambie.
+- **Reduced motion:** corte directo, idéntico a la etapa 4.
+- **Rendimiento:** 3–4 elementos, solo `transform` y `opacity`. Con CPU 4× más lenta: 0 tareas
+  largas, 0 cuadros de más de 34 ms.
 - **Licencia:** código propio.
 
-### SITIO · Devolver la ficha a su sitio
+### SITIO · Devolver la hoja al fichero
 
-- **Propósito:** explicar que se vuelve un nivel y a qué lugar pertenecía la ficha.
-- **Elemento:** el panel, hacia el rectángulo de su origen.
-- **Disparador:** breadcrumb, Esc (excepto con el foco dentro de un campo del formulario) o `Cancelar`
-  sin vista previa.
-- **Duración y easing:** el contenido se desvanece en 120 ms; después el panel recorre la inversa
-  en 420 ms (45 %: 60 % del recorrido, `translateZ(50px)`, −1°). Al terminar se desmonta el panel.
-- **Implementación:** Web Animations API; se espera `finished` y recién después se despacha el
-  cambio de estado. Si el origen ya no existe (por ejemplo, se borró la última reserva de un lugar
-  fuera del catálogo), se cierra sin animación.
-- **Mobile:** igual que la extracción, en sentido inverso.
+- **Propósito:** explicar que se vuelve un nivel: la hoja baja hasta el frente y el fichero vuelve.
+- **Disparador:** `← Fichero`, Esc (excepto con el foco dentro de un campo) o `Cancelar` sin
+  vista previa.
+- **Duración y easing (desktop, 520 ms):**
+
+  | Pieza | Retardo | Duración | Curva | Movimiento |
+  |---|---|---|---|---|
+  | Contenido de la hoja | 0 | 90 ms | `--curva-salida` | se apaga |
+  | Hoja (copia inerte) | 60 ms | 280 ms | `--curva-salida` | baja hasta el frente del fichero, escala 0.92; opaca hasta el 40 % |
+  | Mesa | 140 ms | 380 ms | `--curva` | sube desde `min(160 px, 20 %)`, escala 0.96; opaca desde el 35 % |
+
+- **Capas:** copia (0) < mesa (1) < panel (2): la hoja entra detrás del fichero, ya sólido.
+- **Implementación:** la hoja real se desmonta al instante; lo que baja es una copia inerte
+  (`inert`, `aria-hidden`, sin ids) que conserva el scroll de la hoja y se borra al terminar.
+- **Mobile y tablet:** sin copia; la mesa sube 16 px con fundido en 240 ms.
 - **Reduced motion:** corte directo; el foco vuelve a la ficha o al botón de origen.
-- **Rendimiento:** igual que la extracción.
+- **Licencia:** código propio.
+
+### SITIO · Cambiar de hoja
+
+- **Propósito:** explicar que otra hoja reemplaza a la actual, sin repetir el gesto completo.
+- **Disparador:** `Editar`, `Cancelar` con vista previa, `Ver reservas` desde el formulario y
+  guardar (abre la hoja del lugar).
+- **Duración y easing (desktop, 440 ms):** la copia de la hoja anterior baja 24 px en 160 ms
+  (`--curva-salida`, apagada al 70 %); la nueva sube 32 px en 320 ms desde los 120 ms (`--curva`,
+  invisible hasta el 15 %, opaca al 60 %). Los textos de las dos hojas no se superponen.
+- **Mobile y tablet:** solo entra la nueva (24 px, 240 ms).
+- **Reduced motion:** corte directo.
+- **Licencia:** código propio.
+
+### Reglas comunes de mesa ↔ hoja
+
+- **Interacción durante el cruce:** la hoja que entra y la mesa que vuelve no reciben clicks
+  (`pointer-events: none`); un `mousedown` dentro del escenario se ignora para que un click de
+  más no le quite el foco a la hoja nueva. El teclado no se bloquea.
+- **Interrupción:** cualquier navegación nueva cancela las animaciones, borra las copias y las
+  marcas, y empieza desde el estado real. Las restauraciones (hash, borrado) son inmediatas.
+- **Scroll:** en desktop, si la página no tenía scroll, `html[data-movimiento="escena"]` evita
+  que lo que baja haga aparecer una barra durante la transición.
+
+### SITIO · Volumen del fichero
+
+- **Propósito:** que el fichero se lea como un objeto con volumen; responde al puntero sin
+  seguirlo de forma rígida.
+- **Elemento:** `.fichero__volumen`, un envoltorio propio entre `.fichero` y `.fichero__objeto`:
+  no pisa los transforms del objeto ni mueve las fichas por separado.
+- **Amplitud:** hasta ±1.5° de giro (`rotateX`/`rotateY`) y 5 px / 4 px de desplazamiento.
+- **Suavizado:** interpolación por cuadro (`requestAnimationFrame`): 8 % por cuadro al seguir,
+  3.5 % al volver (unos 3 s hasta el reposo). El bucle se detiene en reposo.
+- **Cuándo no actúa:** sin `(hover: hover) and (pointer: fine)`, a ≤760 px y con reduced motion.
+  Se congela mientras la mesa tiene `data-movimiento` (fichas o mesa ↔ hoja) y vuelve a 0 sin
+  animar mientras la mesa está oculta.
+- **Hit-testing:** el envoltorio comparte el contexto 3D del objeto, así que lleva
+  `pointer-events: none` (el objeto lo recupera): si no, sus partes inclinadas hacia atrás
+  quedarían detrás de su plano y las pestañas no recibirían clicks.
+- **Relación con el motivo principal:** es quieto por defecto, sutil, y nunca se mueve a la vez
+  que una transición, así que no compite con ella.
 - **Licencia:** código propio.

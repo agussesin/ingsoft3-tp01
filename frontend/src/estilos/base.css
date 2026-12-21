@@ -123,6 +123,12 @@ button {
   text-underline-offset: 0.42em;
 }
 
+/* Durante mesa ↔ hoja en desktop: lo que baja no hace aparecer una barra de
+   scroll (solo si la página no tenía scroll; ver useCoreografia). */
+html[data-movimiento='escena'] {
+  overflow: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

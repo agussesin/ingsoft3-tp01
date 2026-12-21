@@ -7,6 +7,8 @@
   --sobresale: calc(var(--w) * 0.15);
 
   position: relative;
+  /* capas del escenario: copia de hoja que sale (0) < mesa (1) < panel (2) */
+  z-index: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -31,6 +33,16 @@
 }
 
 .mesa[data-movimiento='fichas'] .ficha-lugar {
+  pointer-events: none;
+}
+
+/* Mesa ↔ hoja (useCoreografia): al abrir un panel la mesa sigue visible,
+   aunque inerte, mientras baja; al volver no recibe clicks hasta asentarse. */
+.mesa--oculta[data-movimiento='saliendo'] {
+  visibility: visible;
+}
+
+.mesa[data-movimiento='entrando'] {
   pointer-events: none;
 }
 

@@ -28,7 +28,7 @@ import {
   fechaParaInput,
   normalizarReserva,
 } from './reservas'
-import { useCoreografia } from './useCoreografia'
+import { focoSinDesplazar, useCoreografia } from './useCoreografia'
 import Aviso from './componentes/Aviso'
 import Mesa from './componentes/Mesa'
 import Panel from './componentes/Panel'
@@ -89,7 +89,7 @@ function App() {
       document.querySelector('.pestana--activa')?.focus({ preventScroll: true })
     }
 
-    coreografia.preparar(vista, siguiente)
+    coreografia.preparar(vista, siguiente, { origen: elemento })
     setInteractuo(true)
     despachar(accion)
   }
@@ -165,7 +165,7 @@ function App() {
         ? anterior
         : document.querySelector('.pestana--activa') ?? document.querySelector('.pestana')
 
-      destino?.focus()
+      destino?.focus({ preventScroll: focoSinDesplazar() })
       origen.current = null
     }
 
