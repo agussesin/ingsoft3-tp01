@@ -81,8 +81,8 @@
   }
 }
 
-/* Pila plana: debajo del fichero, una columna */
-@media (max-width: 760px), (prefers-reduced-motion: reduce) {
+/* Pila plana: reduced motion desde 768 px */
+@media (min-width: 768px) and (prefers-reduced-motion: reduce) {
   .despliegue {
     min-height: 0;
     margin-bottom: 0;
@@ -114,8 +114,49 @@
   }
 }
 
-@media (max-width: 760px) {
+/* Ruta de la categoría: solo en móvil (en desktop vuelven las pestañas y Esc) */
+.despliegue__ruta {
+  display: none;
+}
+
+/* ── Móvil (≤767 px): la categoría es una pantalla ──
+   Sin categoría: la instrucción, antes del fichero. Con categoría: la ruta
+   para volver y las fichas en una columna, en el área principal. */
+@media (max-width: 767px) {
+  .despliegue {
+    min-height: 0;
+    margin-bottom: 0;
+    padding: 0;
+  }
+
+  .despliegue > :first-child {
+    margin-top: 0;
+  }
+
+  .despliegue__ruta {
+    display: block;
+    margin-top: -0.5rem;
+    margin-bottom: 0.25rem;
+    pointer-events: auto;
+  }
+
   .despliegue__lista {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .despliegue__pista {
+    justify-items: start;
+    margin-bottom: 0;
+    text-align: left;
+  }
+
+  /* Esc no existe en una pantalla táctil */
+  .despliegue__atajo {
+    display: none;
+  }
+
+  .despliegue .estado {
+    margin-inline: 0;
   }
 }

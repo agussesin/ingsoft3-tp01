@@ -70,12 +70,32 @@
   }
 }
 
-@media (max-width: 760px), (prefers-reduced-motion: reduce) {
+@media (min-width: 768px) and (prefers-reduced-motion: reduce) {
   .mesa {
     justify-content: flex-start;
   }
 
   .mesa .despliegue {
     order: 0;
+  }
+}
+
+/* Móvil: la instrucción va antes del fichero; con una categoría abierta,
+   el fichero sale y sus lugares ocupan el área principal. */
+@media (max-width: 767px) {
+  .mesa {
+    justify-content: flex-start;
+  }
+
+  .mesa .despliegue {
+    order: -1;
+  }
+
+  .mesa--categoria .fichero {
+    display: none;
+  }
+
+  .mesa:not(.mesa--categoria) .despliegue {
+    margin-bottom: 0.75rem;
   }
 }

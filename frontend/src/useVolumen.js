@@ -19,7 +19,7 @@ const SEGUIR = 0.08 // fracción de la distancia por cuadro al seguir el puntero
 const VOLVER = 0.035 // más lento al soltar
 const QUIETO = 0.002
 
-const PERMITIDO = '(hover: hover) and (pointer: fine) and (min-width: 761px) and (prefers-reduced-motion: no-preference)'
+const PERMITIDO = '(hover: hover) and (pointer: fine) and (min-width: 768px) and (prefers-reduced-motion: no-preference)'
 
 const acotar = (valor) => Math.max(-1, Math.min(1, valor))
 

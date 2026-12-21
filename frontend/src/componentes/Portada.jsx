@@ -2,9 +2,11 @@ import { textoCantidadReservas } from '../reservas'
 import './Portada.css'
 
 // totalReservas: null mientras carga; sinDatos: la carga falló (no es un archivo vacío).
-function Portada({ totalReservas, sinDatos, onNuevaReserva, onVerReservas }) {
+// nivel: en móvil, la portada se reduce en el fichero y se contrae a una
+// cabecera en una categoría o en la hoja de un lugar (Portada.css).
+function Portada({ nivel, totalReservas, sinDatos, onNuevaReserva, onVerReservas }) {
   return (
-    <header className="portada">
+    <header className={`portada portada--${nivel}`}>
       <p className="portada__registro mono">
         Archivo ·{' '}
         {sinDatos && 'sin datos'}

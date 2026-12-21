@@ -58,3 +58,32 @@
     padding-bottom: 2.5rem;
   }
 }
+
+/* ── Móvil (≤767 px): un nivel por pantalla ──
+   Fichero, categoría y lugar respetan las áreas seguras de Safari; Ver
+   reservas y el formulario ('hoja') conservan su composición. */
+@media (max-width: 767px) {
+  .escena:is([data-nivel='fichero'], [data-nivel='categoria'], [data-nivel='lugar']) {
+    padding:
+      max(1.25rem, env(safe-area-inset-top))
+      max(var(--margen), env(safe-area-inset-right))
+      max(2rem, env(safe-area-inset-bottom))
+      max(var(--margen), env(safe-area-inset-left));
+  }
+
+  /* La pantalla nueva se pinta sobre la copia de la que sale (useCoreografia) */
+  .escena > .portada,
+  .principal {
+    position: relative;
+    z-index: 2;
+  }
+
+  .escena[data-nivel='fichero'] {
+    gap: 1.25rem;
+  }
+
+  .escena:is([data-nivel='categoria'], [data-nivel='lugar']) {
+    gap: 1rem;
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+  }
+}

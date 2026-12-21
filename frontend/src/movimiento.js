@@ -67,6 +67,62 @@ export const RECORRIDO = {
   columnaMesa: 16,
 }
 
+// Móvil (≤767 px): un nivel por pantalla. Fichero → categoría ('abrir'): el
+// separador tocado se levanta, la portada y el fichero salen (el fichero
+// baja y se apaga) y entran la cabecera compacta, la ruta y las fichas
+// escalonadas. Categoría → fichero ('cerrar'): la secuencia inversa.
+export const NIVEL_MOVIL = {
+  abrir: {
+    separador: { retardo: 0, duracion: 140 }, // se levanta
+    pista: { retardo: 0, duracion: 120 }, // la instrucción se apaga primero
+    portada: { retardo: 0, duracion: 180 }, // la portada grande sale
+    fichero: { retardo: 100, duracion: 260 }, // baja y se apaga (salida)
+    cabecera: { retardo: 140, duracion: 220 }, // entra la cabecera compacta
+    ruta: { retardo: 160, duracion: 220 },
+    fichas: { retardo: 200, escalonado: 40, duracion: 260 },
+  },
+  cerrar: {
+    fichas: { retardo: 0, escalonado: 25, duracion: 160 }, // orden inverso (salida)
+    cabecera: { retardo: 0, duracion: 140 }, // salen la cabecera y la ruta
+    portada: { retardo: 240, duracion: 240 }, // cuando las fichas ya salieron
+    fichero: { retardo: 160, duracion: 320 }, // sube a su sitio
+    pista: { retardo: 320, duracion: 200 },
+    separador: { retardo: 400, duracion: 200 }, // el separador baja
+  },
+}
+
+// Recorridos (px) del móvil.
+export const RECORRIDO_MOVIL = {
+  separador: 10,
+  portada: 12,
+  fichero: 48,
+  escalaFichero: 0.94,
+  fichas: 20,
+  fichasSalida: 12,
+  ruta: 6,
+}
+
+// Tiempos de cada pieza y de cada ficha (cantidad: fichas que entran o salen).
+export function planNivelMovil(tipo, cantidad = 0) {
+  const plan = NIVEL_MOVIL[tipo]
+
+  if (!plan) {
+    return null
+  }
+
+  const { fichas, ...piezas } = plan
+  const orden = (i) => (tipo === 'cerrar' ? cantidad - 1 - i : i)
+  const listaFichas = Array.from({ length: cantidad }, (_, i) => ({
+    retardo: fichas.retardo + retardoEscalonado(orden(i), fichas.escalonado),
+    duracion: fichas.duracion,
+  }))
+  const total = Math.max(
+    ...[...Object.values(piezas), ...listaFichas].map((p) => p.retardo + p.duracion),
+  )
+
+  return { piezas, fichas: listaFichas, total }
+}
+
 export function planEscena(tipo, escritorio = true) {
   const plan = ESCENA[escritorio ? 'escritorio' : 'columna'][tipo] ?? null
 

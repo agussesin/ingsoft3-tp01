@@ -30,7 +30,7 @@ import {
   fechaParaInput,
   normalizarReserva,
 } from './reservas'
-import { focoSinDesplazar, useCoreografia } from './useCoreografia'
+import { esMovil, focoSinDesplazar, useCoreografia } from './useCoreografia'
 import Aviso from './componentes/Aviso'
 import Mesa from './componentes/Mesa'
 import Panel from './componentes/Panel'
@@ -67,6 +67,12 @@ function App() {
   const vista = resolverNavegacion(navegacion, archivo, cargando)
   const panel = vista.panel
   const reservaEditada = panel?.modo === 'form' ? panel.reservaId : null
+  // Nivel visible. En móvil cada uno es una pantalla: fichero, categoría
+  // (sus lugares) y lugar (su hoja); 'hoja' son Ver reservas y el formulario.
+  let nivel = vista.categoria ? 'categoria' : 'fichero'
+  if (panel) {
+    nivel = panel.modo === 'lugar' ? 'lugar' : 'hoja'
+  }
   const hash = estadoAHash(vista)
 
   // Elemento que abrió el panel: recibe el foco al volver al fichero.
@@ -186,6 +192,34 @@ function App() {
 
     habiaPanel.current = hayPanel
   }, [panel])
+
+  // Móvil, fichero ↔ categoría: la página vuelve arriba (cada nivel es una
+  // pantalla) y, si el foco quedó en algo que ya no se ve (la pestaña tocada,
+  // la ruta que se va), pasa al título de la lista o a la pestaña de la
+  // categoría cerrada. En desktop el foco ya está en la pestaña: no hace nada.
+  const categoriaPrevia = useRef(vista.categoria)
+  useLayoutEffect(() => {
+    const antes = categoriaPrevia.current
+    categoriaPrevia.current = vista.categoria
+
+    if (panel || antes === vista.categoria || !esMovil()) {
+      return
+    }
+
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+
+    const activo = document.activeElement
+    const visible = activo && activo !== document.body && activo.getClientRects().length > 0
+    if (!interactuo || visible) {
+      return
+    }
+
+    const destino = vista.categoria
+      ? document.getElementById('titulo-lugares')
+      : [...document.querySelectorAll('.pestana')].find((p) => p.dataset.categoria === antes)
+        ?? document.querySelector('.pestana')
+    destino?.focus({ preventScroll: true })
+  }, [vista.categoria, panel, interactuo])
 
   // El botón Eliminar desaparece con la reserva: en el mismo commit, antes de
   // pintar, el foco pasa al título del panel. Si el panel ya no existe (se
@@ -351,8 +385,9 @@ function App() {
   ) : null
 
   return (
-    <div className="escena">
+    <div className="escena" data-nivel={nivel}>
       <Portada
+        nivel={nivel}
         totalReservas={cargando ? null : reservas.length}
         sinDatos={errorDeCarga}
         onNuevaReserva={abrirNuevaReserva}
@@ -368,6 +403,7 @@ function App() {
           oculta={panel !== null}
           aviso={panel ? null : aviso}
           onAlternarCategoria={(id) => ir({ tipo: 'abrirCategoria', categoria: id })}
+          onCerrarCategoria={() => ir({ tipo: 'cerrarCategoria' })}
           onAbrirLugar={(lugar, categoria, elemento) => ir(
             { tipo: 'abrirLugar', categoria: categoria.id, lugar: lugar.clave },
             elemento,

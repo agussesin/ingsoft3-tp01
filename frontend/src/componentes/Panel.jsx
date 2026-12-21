@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { clavePanel } from '../movimiento'
-import { focoSinDesplazar } from '../useCoreografia'
+import { esMovil, focoSinDesplazar } from '../useCoreografia'
 import {
   buscarLugar,
   codigoLugar,
@@ -37,6 +37,7 @@ function Panel({
 }) {
   const raiz = useRef(null)
   const clave = clavePanel(panel)
+  const modo = panel.modo
 
   // Al abrir o cambiar de vista: el formulario enfoca su primer campo; el
   // resto, su título. Layout effect: el foco se mueve en el mismo commit que
@@ -50,9 +51,14 @@ function Panel({
       ?? raiz.current?.querySelector('#panel-titulo')
 
     // En una columna, el panel arranca desde su borde superior (ruta y título
-    // visibles), sin desplazamiento animado.
+    // visibles), sin desplazamiento animado. En móvil, la hoja de un lugar es
+    // una pantalla: empieza arriba, con la cabecera compacta.
     if (window.matchMedia('(max-width: 1024px)').matches) {
-      raiz.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+      if (modo === 'lugar' && esMovil()) {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+      } else {
+        raiz.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+      }
       destino?.focus({ preventScroll: true })
       return
     }
@@ -60,7 +66,7 @@ function Panel({
     // Desktop: el panel ya ocupa el escenario; con movimiento, la hoja todavía
     // está subiendo y el foco no debe desplazar la página.
     destino?.focus({ preventScroll: focoSinDesplazar() })
-  }, [clave, enfocar])
+  }, [clave, modo, enfocar])
 
   let lengueta
   let numero

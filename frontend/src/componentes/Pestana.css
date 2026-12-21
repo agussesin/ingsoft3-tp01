@@ -23,7 +23,7 @@
 }
 
 /* En el fichero 3D la pestaña se asoma: invita a tirar de ella */
-@media (hover: hover) and (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) and (min-width: 768px) and (prefers-reduced-motion: no-preference) {
   .pestana:hover {
     transform: translateZ(1px) translateY(-3px);
   }
@@ -57,8 +57,8 @@
   color: var(--secundario);
 }
 
-/* Pila plana: mobile y reduced motion */
-@media (max-width: 760px), (prefers-reduced-motion: reduce) {
+/* Pila plana: reduced motion desde 768 px */
+@media (min-width: 768px) and (prefers-reduced-motion: reduce) {
   .pestana {
     left: calc(var(--k) * 6%);
     width: auto;
@@ -75,5 +75,57 @@
 
   .pestana--activa {
     box-shadow: inset 0 3px 0 var(--verde);
+  }
+}
+
+/* Móvil: pestañas alternadas (izquierda / derecha). Se ven de 32 px; el
+   área táctil llega a 44 px sobre su propia hoja (las hojas no reciben
+   toques) sin pisar la pestaña siguiente del mismo lado. Con la del otro
+   lado solo se cruzan en su borde (el escalón es de casi una pestaña), así
+   que pueden ser anchas y mostrar el nombre completo. */
+@media (max-width: 767px) {
+  .pestana {
+    left: calc(var(--par) * 38%);
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    width: 62%;
+    height: var(--pestana);
+    min-height: 0;
+    padding: 0 0.625rem;
+    line-height: var(--pestana);
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .pestana::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--toque);
+  }
+
+  .pestana__numero {
+    flex: none;
+    font-size: 0.625rem;
+  }
+
+  .pestana__nombre {
+    overflow: hidden;
+    font-size: clamp(0.75rem, 3.4vw, 0.8125rem);
+    line-height: inherit;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .pestana--activa {
+    box-shadow: inset 0 3px 0 var(--verde);
+  }
+}
+
+/* Sin hover simulado en pantallas táctiles: el toque no deja la pestaña aclarada */
+@media (max-width: 767px) and (hover: none) {
+  .pestana:hover {
+    background: var(--papel-sep);
   }
 }

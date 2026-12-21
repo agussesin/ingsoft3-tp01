@@ -10,6 +10,24 @@ const TOTAL_HOJAS = 26
 const PRIMERA = 7
 const ULTIMA = 16
 
+// Móvil: posición de cada hoja en "pasos de separador". Los separadores
+// quedan en 0, 1, … n - 1 y las hojas comunes se reparten entre ellos, detrás
+// del primero (hasta -1) y delante del último (hasta n).
+function pasoMovil(i, indices) {
+  const ultimo = indices.length - 1
+
+  if (i <= indices[0]) {
+    return -1 + i / Math.max(indices[0], 1)
+  }
+
+  if (i >= indices[ultimo]) {
+    return ultimo + (i - indices[ultimo]) / Math.max(TOTAL_HOJAS - 1 - indices[ultimo], 1)
+  }
+
+  const k = indices.findIndex((indice, j) => i >= indice && i < indices[j + 1])
+  return k + (i - indices[k]) / (indices[k + 1] - indices[k])
+}
+
 // Reparte los separadores de categoría entre las hojas, de atrás hacia adelante.
 function construirHojas(categorias) {
   const separadores = new Map()
@@ -20,11 +38,14 @@ function construirHojas(categorias) {
     separadores.set(indice, { categoria, k })
   })
 
+  const indices = [...separadores.keys()]
+
   return Array.from({ length: TOTAL_HOJAS }, (_, i) => ({
     indice: i,
     // profundidad dentro de las paredes: 0 atrás, 1 adelante
     profundidad: (0.05 + (i / (TOTAL_HOJAS - 1)) * 0.88).toFixed(3),
     alto: ((i * 7) % 5) * 2,
+    paso: indices.length > 0 ? pasoMovil(i, indices).toFixed(3) : '0',
     separador: separadores.get(i) ?? null,
   }))
 }
@@ -40,7 +61,11 @@ function Fichero({ categorias, activa, controla, onAlternar }) {
   useVolumen(zona, volumen)
 
   return (
-    <div ref={zona} className={`fichero${abierto ? ' fichero--abierto' : ''}`}>
+    <div
+      ref={zona}
+      className={`fichero${abierto ? ' fichero--abierto' : ''}`}
+      style={{ '--n': categorias.length }}
+    >
       <div className="fichero__sombra" aria-hidden="true" />
 
       {/* Envoltorio del volumen (useVolumen): la sombra queda quieta en la mesa */}
@@ -58,10 +83,11 @@ function Fichero({ categorias, activa, controla, onAlternar }) {
               aria-label="Categorías"
               style={{ '--n': categorias.length }}
             >
-              {hojas.map(({ indice, profundidad, alto, separador }) => {
+              {hojas.map(({ indice, profundidad, alto, paso, separador }) => {
                 const estilo = {
                   '--z': `calc(var(--d) * ${profundidad} - var(--d) / 2)`,
                   '--dh': `${alto}px`,
+                  '--u': paso,
                 }
 
                 if (!separador) {
@@ -81,7 +107,7 @@ function Fichero({ categorias, activa, controla, onAlternar }) {
                   <div
                     key={indice}
                     className={`fichero__hoja fichero__separador${esActiva ? ' fichero__separador--activo' : ''}`}
-                    style={{ ...estilo, '--k': separador.k }}
+                    style={{ ...estilo, '--k': separador.k, '--par': separador.k % 2 }}
                   >
                     <Pestana
                       categoria={separador.categoria}

@@ -3,6 +3,7 @@ import {
   TIEMPOS,
   clavePanel,
   planEscena,
+  planNivelMovil,
   planFichas,
   retardoEscalonado,
   tipoDeTransicion,
@@ -138,5 +139,40 @@ describe('plan de la escena', () => {
 
   it('no hay escena para las fichas de categoría', () => {
     expect(planEscena('sacarFichas').total).toBe(0)
+  })
+})
+
+describe('plan del nivel en móvil', () => {
+  it('abrir: el separador se levanta antes de que entren las fichas, escalonadas', () => {
+    const plan = planNivelMovil('abrir', 4)
+    expect(plan.piezas.separador.retardo).toBe(0)
+    expect(plan.fichas.map((f) => f.retardo)).toEqual([200, 240, 280, 320])
+    expect(plan.fichas[0].retardo).toBeGreaterThan(plan.piezas.fichero.retardo)
+    // la instrucción ya se apagó cuando entra la primera ficha
+    expect(plan.piezas.pista.retardo + plan.piezas.pista.duracion).toBeLessThan(plan.fichas[0].retardo)
+    expect(plan.total).toBe(580)
+  })
+
+  it('cerrar: las fichas vuelven en orden inverso y el separador baja al final', () => {
+    const plan = planNivelMovil('cerrar', 3)
+    expect(plan.fichas.map((f) => f.retardo)).toEqual([50, 25, 0])
+    const finFichero = plan.piezas.fichero.retardo + plan.piezas.fichero.duracion
+    const finFichas = Math.max(...plan.fichas.map((f) => f.retardo + f.duracion))
+    expect(plan.piezas.separador.retardo + plan.piezas.separador.duracion).toBe(plan.total)
+    expect(finFichero).toBeLessThanOrEqual(plan.total)
+    // la portada entra cuando las fichas ya salieron, aun con el escalonado al tope
+    expect(plan.piezas.portada.retardo).toBeGreaterThanOrEqual(finFichas)
+    const larga = planNivelMovil('cerrar', 12)
+    expect(larga.piezas.portada.retardo)
+      .toBeGreaterThanOrEqual(Math.max(...larga.fichas.map((f) => f.retardo + f.duracion)))
+  })
+
+  it('el escalonado tiene tope: una categoría larga no alarga el ciclo', () => {
+    expect(planNivelMovil('abrir', 12).total).toBe(planNivelMovil('abrir', 4).total)
+  })
+
+  it('sin fichas o con un tipo desconocido', () => {
+    expect(planNivelMovil('abrir').fichas).toEqual([])
+    expect(planNivelMovil('cambiarHoja')).toBeNull()
   })
 })

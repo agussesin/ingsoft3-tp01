@@ -16,13 +16,14 @@ function Mesa({
   oculta,
   aviso,
   onAlternarCategoria,
+  onCerrarCategoria,
   onAbrirLugar,
 }) {
   const categoria = archivo.find((c) => c.id === categoriaActiva) ?? null
 
   return (
     <section
-      className={`mesa${oculta ? ' mesa--oculta' : ''}`}
+      className={`mesa${categoria ? ' mesa--categoria' : ''}${oculta ? ' mesa--oculta' : ''}`}
       aria-labelledby="titulo-fichero"
       inert={oculta}
     >
@@ -44,6 +45,7 @@ function Mesa({
         categoria={categoria}
         cargando={cargando}
         sinDatos={sinDatos}
+        onFichero={onCerrarCategoria}
         onAbrirLugar={onAbrirLugar}
       />
     </section>

@@ -9,6 +9,7 @@ function Pestana({ categoria, posicion, activa, controla, onAlternar }) {
       className={`pestana${activa ? ' pestana--activa' : ''}`}
       aria-expanded={activa}
       aria-controls={controla}
+      data-categoria={categoria.id}
       onClick={() => onAlternar(categoria.id)}
     >
       <span className="pestana__numero mono" aria-hidden="true">

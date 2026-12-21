@@ -1,16 +1,25 @@
 import EstadoCarga from './EstadoCarga'
 import FichaLugar from './FichaLugar'
+import Ruta from './Ruta'
 import './Despliegue.css'
 
 // Lugares de la categoría abierta. El contenedor existe siempre porque las
 // pestañas lo referencian con aria-controls.
-function Despliegue({ id, categoria, cargando, sinDatos, onAbrirLugar }) {
+// En móvil la categoría es una pantalla propia: la ruta (solo visible ahí)
+// es la forma de volver al fichero, y el título recibe el foco al abrirla.
+function Despliegue({ id, categoria, cargando, sinDatos, onFichero, onAbrirLugar }) {
   let contenido
 
   if (categoria) {
     contenido = (
       <>
-        <h3 className="sr-only">Lugares de {categoria.nombre}</h3>
+        <div className="despliegue__ruta">
+          <Ruta actual={categoria.nombre} onFichero={onFichero} />
+        </div>
+
+        <h3 id="titulo-lugares" className="sr-only" tabIndex={-1}>
+          Lugares de {categoria.nombre}
+        </h3>
 
         <ul className="despliegue__lista">
           {categoria.lugares.map((lugar, posicion) => (

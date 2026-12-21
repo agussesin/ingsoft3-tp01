@@ -203,8 +203,8 @@
   background: var(--papel-2);
 }
 
-/* ── Pila plana: mobile y reduced motion. Misma información, sin profundidad. ── */
-@media (max-width: 760px), (prefers-reduced-motion: reduce) {
+/* ── Pila plana: reduced motion desde 768 px. Misma información, sin profundidad. ── */
+@media (min-width: 768px) and (prefers-reduced-motion: reduce) {
   .fichero {
     height: auto;
     margin-bottom: 0;
@@ -288,19 +288,143 @@
   }
 }
 
-/* Mobile con movimiento permitido: una leve inclinación fija, como en F */
-@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+/* ── Móvil (≤767 px): fichero compacto en 2.5D ──
+   Sin preserve-3d: la profundidad se dibuja con planos (frente, lateral en
+   fuga, interior en trapecio) y hojas que se angostan hacia el fondo, igual
+   en todos los motores y sin capas 3D que intercepten toques. Los separadores
+   se escalonan en profundidad (--u, en pasos: Fichero.jsx) y sus pestañas
+   alternan izquierda y derecha: cada una queda entera a la vista con 44 px
+   de alto sin que el fichero crezca. Es estático: sin movimiento no cambia. */
+@media (max-width: 767px) {
   .fichero {
-    perspective: 900px;
-    perspective-origin: 50% 0%;
+    --paso: clamp(24px, 4.2svh, 32px);
+    /* alto visible de la pestaña; su área táctil llega a 44 px (Pestana.css) */
+    --pestana: 32px;
+    --frente: clamp(48px, 8.5svh, 68px);
+    --lado: 6%;
+    /* borde superior del primer separador (debajo de su pestaña y del alza) */
+    --boca: calc(12px + var(--pestana));
+    /* borde superior de la pared trasera */
+    --fondo: calc(var(--boca) + var(--paso) * 0.35);
+
+    height: calc(var(--boca) + (var(--n) + 0.45) * var(--paso) + var(--frente));
+    margin-bottom: 0.75rem;
+    perspective: none;
   }
 
-  .fichero__objeto {
-    transform: rotateX(8deg);
-    transform-origin: 50% 100%;
+  .fichero__sombra {
+    left: 5%;
+    right: 0;
+    bottom: -10px;
+    height: 24px;
+    background: rgb(23 22 19 / 26%);
+    filter: blur(12px);
   }
 
+  .fichero__volumen {
+    transform: none !important;
+    transform-style: flat;
+  }
+
+  .fichero__objeto,
+  .fichero__cajon,
+  .fichero--abierto .fichero__cajon,
+  .fichero__hojas {
+    inset: 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    transform: none;
+    transform-style: flat;
+    transition: none;
+  }
+
+  .fichero__lado--izq,
+  .fichero__canto-lado--izq,
+  .fichero__piso {
+    display: none;
+  }
+
+  /* Interior: de la pared trasera (más angosta, corrida hacia la derecha)
+     al borde del frente */
+  .fichero__trasera {
+    inset: var(--fondo) 0 var(--frente);
+    background: linear-gradient(var(--verde-osc) 0 4px, var(--verde-noche) 4px);
+    clip-path: polygon(12% 0, 100% 0, calc(100% - var(--lado)) 100%, 0 100%);
+    transform: none;
+  }
+
+  /* Lateral derecho en fuga: su arista trasera es más corta y está más
+     arriba. Por delante de las hojas, que quedan dentro de la caja. */
+  .fichero__lado--der,
+  .fichero__canto-lado--der {
+    z-index: 1;
+  }
+
+  .fichero__lado--der {
+    inset: var(--fondo) 0 0 auto;
+    width: var(--lado);
+    height: auto;
+    clip-path: polygon(0 calc(100% - var(--frente)), 100% 0, 100% calc(var(--frente) * 0.85), 0 100%);
+    transform: none;
+  }
+
+  .fichero__canto-lado--der {
+    inset: calc(var(--fondo) - 4px) 0 calc(var(--frente) - 1px) auto;
+    width: var(--lado);
+    height: auto;
+    clip-path: polygon(0 calc(100% - 5px), 100% 0, 100% 5px, 0 100%);
+    transform: none;
+  }
+
+  .fichero__frente {
+    inset: auto var(--lado) 0 0;
+    height: var(--frente);
+    box-shadow: inset 0 -6px 0 rgb(0 0 0 / 12%);
+    transform: none;
+  }
+
+  .fichero__canto-frente {
+    inset: auto var(--lado) calc(var(--frente) - 1px) 0;
+    width: auto;
+    height: 5px;
+    transform: none;
+  }
+
+  .fichero__portaetiqueta {
+    min-width: 0;
+    padding: 0.3125rem 0.875rem;
+  }
+
+  .fichero__portaetiqueta .mono:first-child {
+    font-size: 0.75rem;
+  }
+
+  .fichero__portaetiqueta .mono:last-child {
+    font-size: 0.5625rem;
+  }
+
+  /* Hojas: cuanto más atrás (--prof → 0), más arriba, más angostas y más a la derecha */
+  .fichero__hoja {
+    --prof: calc((var(--u) + 1) / (var(--n) + 1));
+
+    inset: calc(var(--boca) + var(--u) * var(--paso) + 10px)
+      calc(var(--prof) * var(--lado) + 2.5%)
+      calc(var(--frente) / 2)
+      calc((1 - var(--prof)) * 12% + 2.5%);
+    height: auto;
+    box-shadow: 0 -4px 8px -6px rgb(23 22 19 / 35%);
+    transform: none;
+    /* decorativas: el toque pasa a la pestaña que está detrás */
+    pointer-events: none;
+  }
+
+  /* Los separadores sobresalen más que las hojas comunes */
+  .fichero__separador,
   .fichero__separador--activo {
-    transform: translateY(-6px);
+    top: calc(var(--boca) + var(--u) * var(--paso));
+    height: auto;
+    transform: none;
+    transform-style: flat;
   }
 }

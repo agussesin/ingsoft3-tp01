@@ -14,14 +14,17 @@ import {
   CURVA,
   CURVA_SALIDA,
   RECORRIDO,
+  RECORRIDO_MOVIL,
   clavePanel,
   planEscena,
   planFichas,
+  planNivelMovil,
   tipoDeTransicion,
 } from './movimiento'
 
 const SIN_MOVIMIENTO = '(prefers-reduced-motion: reduce)'
-const PILA_PLANA = '(max-width: 760px)'
+// Móvil: un nivel por pantalla (fichero, categoría, lugar).
+const MOVIL = '(max-width: 767px)'
 const ESCRITORIO = '(min-width: 1025px)'
 
 const FICHAS = ['sacarFichas', 'guardarFichas', 'cambiarCategoria']
@@ -29,6 +32,10 @@ const ESCENA = ['abrir', 'cerrar', 'cambiarHoja']
 
 function coincide(consulta) {
   return typeof window.matchMedia === 'function' && window.matchMedia(consulta).matches
+}
+
+export function esMovil() {
+  return coincide(MOVIL)
 }
 
 // En desktop con movimiento, mover el foco no debe desplazar la página: el
@@ -71,6 +78,45 @@ function copiaInerte(original, capa, { alto = false } = {}) {
   }
 
   return copia
+}
+
+// Copia inerte fija en el viewport, donde estaba el original. En móvil la
+// pantalla anterior sale mientras la nueva ya ocupa su lugar: la copia no
+// depende del layout nuevo ni del scroll (la página vuelve arriba).
+function copiaFija(original, capa) {
+  const copia = original.cloneNode(true)
+  const caja = original.getBoundingClientRect()
+
+  copia.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'))
+  copia.removeAttribute('id')
+  copia.setAttribute('aria-hidden', 'true')
+  copia.inert = true
+  copia.classList.add('copia-movimiento')
+  Object.assign(copia.style, {
+    position: 'fixed',
+    left: `${caja.left}px`,
+    top: `${caja.top}px`,
+    width: `${caja.width}px`,
+    height: `${caja.height}px`,
+    margin: '0',
+    // por debajo de la pantalla nueva (App.css): lo que entra se pinta encima
+    zIndex: '1',
+    pointerEvents: 'none',
+  })
+
+  capa.appendChild(copia)
+  return copia
+}
+
+// Separador (hoja y pestaña) de una categoría dentro de un fichero.
+function separadorDe(raiz, categoria) {
+  if (!raiz || !categoria) {
+    return null
+  }
+
+  return [...raiz.querySelectorAll('.pestana')]
+    .find((pestana) => pestana.dataset.categoria === categoria)
+    ?.closest('.fichero__separador') ?? null
 }
 
 // Desde dónde salen las fichas: la boca del cajón (borde superior del frente)
@@ -143,9 +189,34 @@ export function useCoreografia(raiz, vista) {
       return
     }
 
+    // Móvil, fichero ↔ categoría: la pantalla anterior (portada y mesa) sale
+    // como copia fija; la nueva entra en su lugar.
+    if (coincide(MOVIL) && (tipo === 'sacarFichas' || tipo === 'guardarFichas')) {
+      const escena = raiz.current.parentElement
+      const portada = escena?.querySelector(':scope > .portada')
+
+      if (!escena || !portada) {
+        return
+      }
+
+      const copias = {
+        portada: copiaFija(portada, escena),
+        mesa: copiaFija(mesa, escena),
+      }
+      enCurso.current.copias.push(copias.portada, copias.mesa)
+
+      pendiente.current = {
+        familia: 'nivel',
+        tipo: tipo === 'sacarFichas' ? 'abrir' : 'cerrar',
+        copias,
+        categoria: tipo === 'sacarFichas' ? despues.categoria : antes.categoria,
+      }
+      return
+    }
+
     if (FICHAS.includes(tipo)) {
       const lista = mesa.querySelector('.despliegue > .despliegue__lista')
-      const plano = coincide(PILA_PLANA)
+      const plano = coincide(MOVIL)
       const sale = tipo !== 'sacarFichas' && lista && !plano
       const copia = sale ? copiaInerte(lista, mesa) : null
 
@@ -202,9 +273,12 @@ export function useCoreografia(raiz, vista) {
 
     const actual = enCurso.current
     const turno = actual.turno
-    const animaciones = trabajo.familia === 'fichas'
-      ? animarFichas(raiz.current, trabajo, actual)
-      : animarEscena(raiz.current, trabajo, actual)
+    const animar = {
+      fichas: animarFichas,
+      nivel: animarNivelMovil,
+      escena: animarEscena,
+    }[trabajo.familia]
+    const animaciones = animar(raiz.current, trabajo, actual)
 
     if (!animaciones) {
       interrumpir()
@@ -309,6 +383,94 @@ function animarFichas(raiz, trabajo, actual) {
       fill: 'backwards',
     }))
   }
+
+  return animaciones
+}
+
+// ── Móvil: fichero ↔ categoría, un nivel por pantalla ──
+function animarNivelMovil(raiz, trabajo, actual) {
+  const mesa = raiz.querySelector('.mesa')
+  const portada = raiz.parentElement?.querySelector(':scope > .portada')
+  const { copias, categoria } = trabajo
+
+  if (!mesa || !portada) {
+    return null
+  }
+
+  const R = RECORRIDO_MOVIL
+  const animaciones = []
+  const animar = (el, fotogramas, tiempos, easing, fill) => {
+    if (el && tiempos) {
+      animaciones.push(el.animate(fotogramas, {
+        duration: tiempos.duracion,
+        delay: tiempos.retardo,
+        easing,
+        fill,
+      }))
+    }
+  }
+  const quieto = { transform: 'translateY(0px)' }
+  const arriba = (px) => ({ transform: `translateY(${-px}px)` })
+  const ficheroAbajo = {
+    transform: `translateY(${R.fichero}px) scale(${R.escalaFichero})`,
+    opacity: 0,
+    transformOrigin: '50% 100%',
+  }
+  const ficheroEnSuSitio = { transform: 'translateY(0px) scale(1)', opacity: 1, transformOrigin: '50% 100%' }
+
+  if (trabajo.tipo === 'abrir') {
+    const nuevas = [...mesa.querySelectorAll('.despliegue > .despliegue__lista > li')]
+    const { piezas, fichas } = planNivelMovil('abrir', nuevas.length)
+
+    // Mientras entran, las fichas no reciben toques.
+    marcar(mesa, 'fichas', actual)
+
+    // Lo que sale (copias): el separador tocado se levanta, la portada se
+    // va y el fichero baja y se apaga.
+    animar(separadorDe(copias.mesa, categoria), [quieto, arriba(R.separador)], piezas.separador, CURVA, 'forwards')
+    animar(copias.mesa.querySelector('.despliegue__pista'), [{ opacity: 1 }, { opacity: 0 }], piezas.pista, CURVA_SALIDA, 'forwards')
+    animar(copias.portada, [
+      { ...quieto, opacity: 1 },
+      { ...arriba(R.portada), opacity: 0 },
+    ], piezas.portada, CURVA_SALIDA, 'forwards')
+    animar(copias.mesa, [ficheroEnSuSitio, { opacity: 1, offset: 0.3 }, ficheroAbajo], piezas.fichero, CURVA_SALIDA, 'forwards')
+
+    // Lo que entra: cabecera compacta, ruta y fichas escalonadas.
+    animar(portada, [{ opacity: 0 }, { opacity: 1 }], piezas.cabecera, CURVA, 'backwards')
+    animar(mesa.querySelector('.despliegue__ruta'), [
+      { ...arriba(R.ruta), opacity: 0 },
+      { ...quieto, opacity: 1 },
+    ], piezas.ruta, CURVA, 'backwards')
+    nuevas.forEach((item, i) => animar(item, [
+      { transform: `translateY(${R.fichas}px)`, opacity: 0 },
+      { ...quieto, opacity: 1 },
+    ], fichas[i], CURVA, 'backwards'))
+
+    return animaciones
+  }
+
+  const viejas = [...copias.mesa.querySelectorAll('.despliegue__lista > li')]
+  const { piezas, fichas } = planNivelMovil('cerrar', viejas.length)
+
+  marcar(mesa, 'entrando', actual)
+
+  // Lo que sale: las fichas vuelven (la última primero), la cabecera y la ruta se apagan.
+  viejas.forEach((item, i) => animar(item, [
+    { ...quieto, opacity: 1 },
+    { transform: `translateY(${R.fichasSalida}px)`, opacity: 0 },
+  ], fichas[i], CURVA_SALIDA, 'forwards'))
+  animar(copias.mesa.querySelector('.despliegue__ruta'), [{ opacity: 1 }, { opacity: 0 }], piezas.cabecera, CURVA_SALIDA, 'forwards')
+  animar(copias.portada, [{ opacity: 1 }, { opacity: 0 }], piezas.cabecera, CURVA_SALIDA, 'forwards')
+
+  // Lo que entra: la portada, el fichero que sube a su sitio, la pista y,
+  // al final, el separador de la categoría cerrada que baja.
+  animar(portada, [
+    { ...arriba(R.portada), opacity: 0 },
+    { ...quieto, opacity: 1 },
+  ], piezas.portada, CURVA, 'backwards')
+  animar(mesa.querySelector('.fichero'), [ficheroAbajo, { opacity: 1, offset: 0.4 }, ficheroEnSuSitio], piezas.fichero, CURVA, 'backwards')
+  animar(mesa.querySelector('.despliegue__pista'), [{ opacity: 0 }, { opacity: 1 }], piezas.pista, CURVA, 'backwards')
+  animar(separadorDe(mesa, categoria), [arriba(R.separador), quieto], piezas.separador, CURVA, 'backwards')
 
   return animaciones
 }
