@@ -289,10 +289,14 @@ referencias regionales literales. Datos en `frontend/src/demo/datos.js`.
 
 ### Funcionamiento
 
-- **Modo por entorno, no por URL:** Nginx sirve `/config.js`, generado al arrancar desde
-  `SITIO_MODO` (`real` o `demo`; cualquier otro valor equivale a `real`). Ningún parámetro de URL
-  ni clave de `localStorage` cambia el modo. En `npm run dev` se usa el `public/config.js` por
-  defecto, en modo real.
+- **Modo por entorno, no por URL:** Nginx sirve `/config.js` (`Cache-Control: no-store`),
+  cargado en el `<head>` antes del bundle. Lo genera al arrancar desde `SITIO_MODO` con un `map`
+  que solo puede emitir `demo` o `real`: `demo` sin importar mayúsculas activa la demo y
+  cualquier otro valor equivale a `real`, así que el texto de la variable nunca llega tal cual al
+  JavaScript. Un valor con comillas dobles rompe la configuración y Nginx no arranca (una falla
+  visible en el despliegue). El Dockerfile define `SITIO_MODO=real` por defecto. `src/modo.js`
+  lee solo `window.__SITIO__`: ningún parámetro de URL, hash ni clave de `localStorage` cambia el
+  modo. En `npm run dev` se usa `public/config.js`, en modo real.
 - **Almacén por visitante:** en modo demo la interfaz usa un almacén local con la misma interfaz
   que `api.js` y nunca envía escrituras a `/api`. Replica las reglas del backend (nombre y lugar
   no vacíos y de hasta 100 caracteres, de 1 a 20 personas, fecha futura y dentro del próximo año),
