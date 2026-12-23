@@ -300,9 +300,15 @@ referencias regionales literales. Datos en `frontend/src/demo/datos.js`.
   Si `localStorage` no está disponible, los datos viven en memoria hasta recargar.
 - **Restablecer demo** vuelve a las reservas iniciales, recalculadas desde ese momento.
 - **API de producción en solo lectura:** con `API_SOLO_LECTURA=true` el backend responde `405`
-  (`Allow: GET, HEAD, OPTIONS`) a cualquier otro método, antes de llegar al controlador y a la
-  base, también en llamadas directas. Es la protección real: si `/config.js` fallara, la interfaz
-  caería en modo real y toda escritura sería rechazada.
+  con `Allow: GET` y `{"error":"La API de esta demo es de solo lectura."}` a todo método que no
+  sea GET, HEAD u OPTIONS, antes de llegar al controlador y a la base, también en llamadas
+  directas. HEAD y OPTIONS pasan para que los resuelva el framework, pero no se anuncian: hoy las
+  rutas les responden `405`, como antes de este cambio. Es la protección real: si `/config.js`
+  fallara, la interfaz caería en modo real y toda escritura sería rechazada.
+- **Valor de `API_SOLO_LECTURA`:** sin valor equivale a `false`; acepta `true` o `false` sin
+  importar mayúsculas. **Cualquier otro valor detiene el arranque** con un error que nombra la
+  variable, para que un error de tipeo en producción no deje la API abierta en silencio. Es una
+  mejora respecto del plan original, que ignoraba los valores inválidos.
 
 | Entorno | `SITIO_MODO` | `API_SOLO_LECTURA` | Comportamiento |
 |---|---|---|---|

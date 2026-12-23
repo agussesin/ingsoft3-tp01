@@ -29,8 +29,9 @@ Autorizada el 2026-12-22 para convertir producción en una demo segura, con la m
 promovida de QA a producción. Solo estos cambios en zonas protegidas:
 
 - `backend/ReservasApi/Middleware/SoloLecturaMiddleware.cs` (nuevo), su registro en
-  `Program.cs` y sus tests: con `API_SOLO_LECTURA=true` la API responde `405` a todo método
-  que no sea GET, HEAD u OPTIONS. Rutas, campos y formatos no cambian.
+  `Program.cs` y sus tests: con `API_SOLO_LECTURA=true` la API responde `405` (`Allow: GET`)
+  a todo método que no sea GET, HEAD u OPTIONS; un valor que no sea `true` o `false` detiene el
+  arranque. Rutas, campos y formatos no cambian.
 - `frontend/default.conf.template`: `location = /config.js` generado desde `SITIO_MODO`.
 - `frontend/Dockerfile`: valor por defecto `SITIO_MODO=real` en el `ENV` existente.
 - `.github/workflows/ci.yml`: smoke de QA (`config.js` en modo real) y de producción

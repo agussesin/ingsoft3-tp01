@@ -2,6 +2,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using ReservasApi.Data;
+using ReservasApi.Middleware;
 using ReservasApi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -44,6 +45,9 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
+// Demo pública: con API_SOLO_LECTURA=true se rechaza toda escritura antes del ruteo.
+app.UseSoloLectura(app.Configuration);
 
 using (var scope = app.Services.CreateScope())
 {
