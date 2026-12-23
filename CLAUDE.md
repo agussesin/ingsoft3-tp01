@@ -23,6 +23,25 @@ sin romper funcionalidad, API ni tests. Rama de trabajo: `feat/cinematic-reserva
 - Docker (`Dockerfile`, `docker-compose*.yml`), Nginx (`default.conf.template`), `vite.config.js`.
 - CI (`.github/**`) e infraestructura (`infra/**`).
 
+### Excepción autorizada: demo pública (rama `feat/demo-publica`)
+
+Autorizada el 2026-12-22 para convertir producción en una demo segura, con la misma imagen
+promovida de QA a producción. Solo estos cambios en zonas protegidas:
+
+- `backend/ReservasApi/Middleware/SoloLecturaMiddleware.cs` (nuevo), su registro en
+  `Program.cs` y sus tests: con `API_SOLO_LECTURA=true` la API responde `405` a todo método
+  que no sea GET, HEAD u OPTIONS. Rutas, campos y formatos no cambian.
+- `frontend/default.conf.template`: `location = /config.js` generado desde `SITIO_MODO`.
+- `frontend/Dockerfile`: valor por defecto `SITIO_MODO=real` en el `ENV` existente.
+- `.github/workflows/ci.yml`: smoke de QA (`config.js` en modo real) y de producción
+  (`config.js` en modo demo y `405` a las escrituras, directo y por el proxy).
+
+Variables por entorno (se cargan en Render): QA `SITIO_MODO=real` y `API_SOLO_LECTURA=false`;
+producción `SITIO_MODO=demo` y `API_SOLO_LECTURA=true`. El modo no se puede cambiar desde el
+navegador (ni parámetros de URL ni `localStorage`). El detalle está en
+`docs/design/design-direction.md` §12. Cualquier otro cambio en zonas protegidas sigue
+requiriendo aprobación.
+
 ## Contrato de los tests E2E (`frontend/e2e/reservas.spec.js`)
 
 Los E2E solo corren tras mergear a `main`, contra QA. Romperlos no se detecta en el PR.

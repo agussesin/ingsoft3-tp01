@@ -160,7 +160,8 @@ Se cargan solo los pesos y estilos usados, con `font-display: swap`.
 ## 6. Categorías y lugares
 
 Catálogo explícito en el frontend (`src/catalogo.js`): Restaurantes, Coworking, Cultura y eventos,
-Bienestar, cada una con sus lugares canónicos. La categoría se **deriva** del campo `lugar`
+Bienestar, cada una con sus lugares canónicos. La demo pública usa un catálogo propio con las
+mismas categorías (ver §12). La categoría se **deriva** del campo `lugar`
 normalizado (minúsculas, sin tildes, espacios recortados y colapsados). Lo que no coincide va a
 **"Sin clasificar"**, un separador que solo se muestra si tiene lugares. **No** hay clasificación
 por palabras clave. La API sigue recibiendo solo `nombreCliente`, `lugar`, `fechaHora` y
@@ -255,3 +256,65 @@ Todo lo definido arriba mantiene intacto el contrato E2E y de API de [`CLAUDE.md
 nombres accesibles exactos de botones y labels, inputs nativos, `<article>` por reserva, lugar
 como heading, nombre en un elemento propio, `window.confirm`, un único `role="alert"`, texto de
 cantidad de personas mediante `textoPersonas()` y rutas relativas `/api/reservas`.
+
+## 12. Demo pública
+
+Aprobada el 2026-12-22. Producción funciona como demo: cada visitante trabaja sobre su propia
+copia de datos ficticios, guardada solo en su navegador. QA conserva el CRUD real contra la API.
+
+### Contenido (propuesta «Página»)
+
+Vocabulario editorial y tipográfico, coherente con el fichero: nombres breves y creíbles, sin
+referencias regionales literales. Datos en `frontend/src/demo/datos.js`.
+
+| Categoría | Lugares |
+|---|---|
+| Restaurantes · RST | Cursiva · Comedor Versalita · Bistró Interlínea · Bar Cícero |
+| Coworking · CWK | Folio · Estudio Pliego · Retícula |
+| Cultura y eventos · CUL | Galería Colofón · Sala Prólogo · Archivo Índice |
+| Bienestar · BIE | Casa Respiro · Estudio Tilde · Baños Marfil |
+
+- Las categorías conservan el `id`, el nombre y el código del catálogo real, así que la
+  navegación y los hashes funcionan igual en los dos modos.
+- Los nombres se buscaron en la web antes de aprobarlos. Se descartaron los que coincidían con
+  establecimientos existentes, como «Margen» (restaurante de Palermo). La búsqueda no reemplaza
+  una revisión de marcas.
+- **Reservas iniciales:** 8, a nombre de personas ficticias, con fechas de 1 a 21 días después
+  del momento en que se generan, así que nunca vencen. Cubren las cuatro categorías, dejan
+  varias fichas vacías y una (`Terraza Norte`) fuera del catálogo para mostrar «Sin clasificar».
+- **Textos:** aviso «Demostración · Lugares, nombres y reservas ficticios. Los cambios se guardan
+  solo en este navegador.»; botón «Restablecer demo», con la confirmación «¿Volver a los datos de
+  ejemplo? Se perderán los cambios hechos en este navegador.» La ubicación y el tratamiento
+  visual del aviso se aprueban con capturas antes de incorporarlos.
+
+### Funcionamiento
+
+- **Modo por entorno, no por URL:** Nginx sirve `/config.js`, generado al arrancar desde
+  `SITIO_MODO` (`real` o `demo`; cualquier otro valor equivale a `real`). Ningún parámetro de URL
+  ni clave de `localStorage` cambia el modo. En `npm run dev` se usa el `public/config.js` por
+  defecto, en modo real.
+- **Almacén por visitante:** en modo demo la interfaz usa un almacén local con la misma interfaz
+  que `api.js` y nunca envía escrituras a `/api`. Replica las reglas del backend (nombre y lugar
+  no vacíos y de hasta 100 caracteres, de 1 a 20 personas, fecha futura y dentro del próximo año),
+  así que un nombre de solo espacios produce «No se pudo guardar la reserva.», como el servidor.
+  Si `localStorage` no está disponible, los datos viven en memoria hasta recargar.
+- **Restablecer demo** vuelve a las reservas iniciales, recalculadas desde ese momento.
+- **API de producción en solo lectura:** con `API_SOLO_LECTURA=true` el backend responde `405`
+  (`Allow: GET, HEAD, OPTIONS`) a cualquier otro método, antes de llegar al controlador y a la
+  base, también en llamadas directas. Es la protección real: si `/config.js` fallara, la interfaz
+  caería en modo real y toda escritura sería rechazada.
+
+| Entorno | `SITIO_MODO` | `API_SOLO_LECTURA` | Comportamiento |
+|---|---|---|---|
+| Local (Docker Compose) | `real` (por defecto) | `false` (por defecto) | CRUD real |
+| QA | `real` | `false` | CRUD real; los E2E del pipeline no cambian |
+| Producción | `demo` | `true` | Demo por visitante; la API rechaza escrituras |
+
+### Limitaciones
+
+- Los datos de cada visitante viven en el `localStorage` de su navegador. Las pestañas del
+  mismo navegador, perfil y origen comparten esos datos, pero la interfaz de una pestaña no se
+  actualiza sola cuando otra los cambia: muestra los cambios al recargar. No se comparten entre
+  navegadores, perfiles ni dispositivos distintos, y se pierden al borrar los datos del sitio.
+- El arranque en frío del frontend gratuito de Render sigue existiendo; la demo no espera a la API.
+- La API de producción sigue publicando por GET los registros que ya tiene su base.
