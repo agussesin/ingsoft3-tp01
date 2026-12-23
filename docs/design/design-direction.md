@@ -301,7 +301,13 @@ referencias regionales literales. Datos en `frontend/src/demo/datos.js`.
   que `api.js` y nunca envía escrituras a `/api`. Replica las reglas del backend (nombre y lugar
   no vacíos y de hasta 100 caracteres, de 1 a 20 personas, fecha futura y dentro del próximo año),
   así que un nombre de solo espacios produce «No se pudo guardar la reserva.», como el servidor.
+  Editar o eliminar un id inexistente falla como un `404`. Los ids nuevos no se reutilizan.
   Si `localStorage` no está disponible, los datos viven en memoria hasta recargar.
+- **Piezas:** `src/demo/almacen.js` (almacén y validación), `src/fuenteDeDatos.js` (elige la
+  API o el almacén según `src/modo.js`; `App.jsx` solo conoce la fuente) y `src/catalogo.js`
+  (exporta el catálogo ficticio en modo demo y el real en los demás casos). Los datos se
+  guardan bajo la clave `sitio-demo-v1` con un número de versión: si faltan, son de otra
+  versión o están dañados, el almacén vuelve a las reservas iniciales sin romper la página.
 - **Restablecer demo** vuelve a las reservas iniciales, recalculadas desde ese momento.
 - **API de producción en solo lectura:** con `API_SOLO_LECTURA=true` el backend responde `405`
   con `Allow: GET` y `{"error":"La API de esta demo es de solo lectura."}` a todo método que no

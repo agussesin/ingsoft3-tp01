@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATEGORIAS, SIN_CLASIFICAR } from '../catalogo'
+import { CATEGORIAS_REALES, SIN_CLASIFICAR } from '../catalogo'
 import { categoriaDeLugar, construirArchivo, normalizarLugar } from '../reservas'
 import {
   CATEGORIAS_DEMO,
@@ -15,12 +15,12 @@ describe('catálogo de la demo', () => {
     const forma = (categorias) =>
       categorias.map(({ id, nombre, codigo }) => ({ id, nombre, codigo }))
 
-    expect(forma(CATEGORIAS_DEMO)).toEqual(forma(CATEGORIAS))
+    expect(forma(CATEGORIAS_DEMO)).toEqual(forma(CATEGORIAS_REALES))
   })
 
   it('no repite lugares ni comparte nombres con el catálogo real', () => {
     const demo = CATEGORIAS_DEMO.flatMap((c) => c.lugares).map(normalizarLugar)
-    const reales = new Set(CATEGORIAS.flatMap((c) => c.lugares).map(normalizarLugar))
+    const reales = new Set(CATEGORIAS_REALES.flatMap((c) => c.lugares).map(normalizarLugar))
 
     expect(new Set(demo).size).toBe(demo.length)
     expect(demo.filter((lugar) => reales.has(lugar))).toEqual([])

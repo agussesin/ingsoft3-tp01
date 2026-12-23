@@ -8,11 +8,7 @@ import {
   useState,
 } from 'react'
 import './App.css'
-import {
-  cargarReservasDesdeApi,
-  eliminarReservaEnApi,
-  guardarReservaEnApi,
-} from './api'
+import { crearFuenteDeDatos } from './fuenteDeDatos'
 import {
   contextoNuevaReserva,
   estadoAHash,
@@ -44,6 +40,9 @@ const FORMULARIO_INICIAL = {
 }
 
 const CAMPOS = 'input, select, textarea'
+
+// API real o almacén por visitante, según el modo de /config.js. Se fija al cargar la página.
+const fuente = crearFuenteDeDatos()
 
 function App() {
   const [reservas, setReservas] = useState([])
@@ -120,7 +119,7 @@ function App() {
 
   const cargarReservas = useCallback(async () => {
     try {
-      const datos = await cargarReservasDesdeApi()
+      const datos = await fuente.cargar()
       setError('')
       setErrorDeCarga(false)
       setReservas(datos)
@@ -310,7 +309,7 @@ function App() {
       guardando.current = true
       setError('')
 
-      await guardarReservaEnApi(datos, reservaEditada)
+      await fuente.guardar(datos, reservaEditada)
 
       setFormulario(FORMULARIO_INICIAL)
       // Primero los datos, después la vista: el panel del lugar guardado
@@ -345,7 +344,7 @@ function App() {
       borrando.current.add(id)
       setError('')
 
-      await eliminarReservaEnApi(id)
+      await fuente.eliminar(id)
 
       enfocarTituloAlRecargar.current = true
       if (!(await cargarReservas())) {
