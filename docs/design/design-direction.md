@@ -286,6 +286,18 @@ referencias regionales literales. Datos en `frontend/src/demo/datos.js`.
   solo en este navegador.»; botón «Restablecer demo», con la confirmación «¿Volver a los datos de
   ejemplo? Se perderán los cambios hechos en este navegador.» La ubicación y el tratamiento
   visual del aviso se aprueban con capturas antes de incorporarlos.
+- **Aviso como colofón** (`componentes/NotaDemo`, solo en modo demo): un filete de 1px en
+  `--canto`, la etiqueta mono «Demostración» en tinta y el texto en `--secundario`, a 14px. Sin
+  caja, sin fondo y sin el acento. «Restablecer demo» es un `.enlace` chico en gris, que toma el
+  verde solo con hover y foco. En desktop va al pie de la columna de la portada, alineado con el
+  borde inferior del escenario; en tablet y móvil, al final de la página. Además, la línea de
+  registro de la portada dice «Archivo de demostración · 08 reservas», para que se vea sin scroll.
+- **Restablecer:** pide confirmación con `window.confirm`. Si se acepta, recupera las 8 reservas
+  iniciales, cierra cualquier panel, vuelve a la portada con el fichero cerrado y deja el foco en
+  el botón. El resultado se anuncia con `role="status"` («Datos de ejemplo restablecidos»), no
+  con `role="alert"`, que sigue reservado a los errores. Cancelar no cambia nada.
+- **Modo real intacto:** sin la nota, con el mismo DOM, los mismos nodos de texto y los mismos
+  píxeles que antes de la demo.
 
 ### Funcionamiento
 

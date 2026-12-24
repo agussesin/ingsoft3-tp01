@@ -4,11 +4,12 @@ import './Portada.css'
 // totalReservas: null mientras carga; sinDatos: la carga falló (no es un archivo vacío).
 // nivel: en móvil, la portada se reduce en el fichero y se contrae a una
 // cabecera en una categoría o en la hoja de un lugar (Portada.css).
-function Portada({ nivel, totalReservas, sinDatos, onNuevaReserva, onVerReservas }) {
+// demo: en la demo pública el registro lo dice antes de cualquier scroll.
+function Portada({ nivel, totalReservas, sinDatos, demo = false, onNuevaReserva, onVerReservas }) {
   return (
     <header className={`portada portada--${nivel}`}>
       <p className="portada__registro mono">
-        Archivo ·{' '}
+        {demo ? 'Archivo de demostración ·' : 'Archivo ·'}{' '}
         {sinDatos && 'sin datos'}
         {!sinDatos && totalReservas === null && 'abriendo'}
         {!sinDatos && totalReservas !== null && textoCantidadReservas(totalReservas)}

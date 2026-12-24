@@ -1,0 +1,67 @@
+/* Colofón de la demo: un filete fino, una etiqueta mono y texto secundario.
+   Sin caja, sin fondo y sin el acento: el verde queda para la acción principal
+   (solo aparece en el hover y el foco del enlace, como en el resto de SITIO). */
+
+.nota-demo {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 30rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--canto);
+  color: var(--secundario);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.nota-demo__marca {
+  margin-right: 0.375rem;
+  color: var(--tinta);
+}
+
+.nota-demo__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+}
+
+.nota-demo__restablecer {
+  margin-left: -0.125rem;
+  color: var(--secundario);
+  font-size: 0.875rem;
+}
+
+.nota-demo__estado {
+  font-size: 0.6875rem;
+}
+
+.nota-demo__estado:empty {
+  display: none;
+}
+
+/* Desktop: al pie de la columna de la portada, alineada con el borde inferior
+   del escenario. La portada y la mesa conservan su celda (solo en modo demo). */
+@media (min-width: 1025px) {
+  .escena--demo > .portada {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .escena--demo > .principal {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .escena--demo > .nota-demo {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+  }
+}
+
+/* Tablet y móvil: al final de la página, después del contenido. */
+@media (max-width: 1024px) {
+  .escena--demo > .nota-demo {
+    margin-top: 1rem;
+  }
+}
