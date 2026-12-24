@@ -160,7 +160,8 @@ Se cargan solo los pesos y estilos usados, con `font-display: swap`.
 ## 6. Categorías y lugares
 
 Catálogo explícito en el frontend (`src/catalogo.js`): Restaurantes, Coworking, Cultura y eventos,
-Bienestar, cada una con sus lugares canónicos. La categoría se **deriva** del campo `lugar`
+Bienestar, cada una con sus lugares canónicos. La demo pública usa un catálogo propio con las
+mismas categorías (ver §12). La categoría se **deriva** del campo `lugar`
 normalizado (minúsculas, sin tildes, espacios recortados y colapsados). Lo que no coincide va a
 **"Sin clasificar"**, un separador que solo se muestra si tiene lugares. **No** hay clasificación
 por palabras clave. La API sigue recibiendo solo `nombreCliente`, `lugar`, `fechaHora` y
@@ -255,3 +256,109 @@ Todo lo definido arriba mantiene intacto el contrato E2E y de API de [`CLAUDE.md
 nombres accesibles exactos de botones y labels, inputs nativos, `<article>` por reserva, lugar
 como heading, nombre en un elemento propio, `window.confirm`, un único `role="alert"`, texto de
 cantidad de personas mediante `textoPersonas()` y rutas relativas `/api/reservas`.
+
+## 12. Demo pública
+
+Aprobada el 2026-12-22. Producción funciona como demo: cada visitante trabaja sobre su propia
+copia de datos ficticios, guardada solo en su navegador. QA conserva el CRUD real contra la API.
+
+### Contenido (propuesta «Página»)
+
+Vocabulario editorial y tipográfico, coherente con el fichero: nombres breves y creíbles, sin
+referencias regionales literales. Datos en `frontend/src/demo/datos.js`.
+
+| Categoría | Lugares |
+|---|---|
+| Restaurantes · RST | Cursiva · Comedor Versalita · Bistró Interlínea · Bar Cícero |
+| Coworking · CWK | Folio · Estudio Pliego · Retícula |
+| Cultura y eventos · CUL | Galería Colofón · Sala Prólogo · Archivo Índice |
+| Bienestar · BIE | Casa Respiro · Estudio Tilde · Baños Marfil |
+
+- Las categorías conservan el `id`, el nombre y el código del catálogo real, así que la
+  navegación y los hashes funcionan igual en los dos modos.
+- Los nombres se buscaron en la web antes de aprobarlos. Se descartaron los que coincidían con
+  establecimientos existentes, como «Margen» (restaurante de Palermo). La búsqueda no reemplaza
+  una revisión de marcas.
+- **Reservas iniciales:** 8, a nombre de personas ficticias, con fechas de 1 a 21 días después
+  del momento en que se generan, así que nunca vencen. Cubren las cuatro categorías, dejan
+  varias fichas vacías y una (`Terraza Norte`) fuera del catálogo para mostrar «Sin clasificar».
+- **Textos:** aviso «Demostración · Lugares, nombres y reservas ficticios. Los cambios se guardan
+  solo en este navegador.»; botón «Restablecer demo», con la confirmación «¿Volver a los datos de
+  ejemplo? Se perderán los cambios hechos en este navegador.» La ubicación y el tratamiento
+  visual del aviso se aprueban con capturas antes de incorporarlos.
+- **Aviso como colofón** (`componentes/NotaDemo`, solo en modo demo): un filete de 1px en
+  `--canto`, la etiqueta mono «Demostración» en tinta y el texto en `--secundario`, a 14px. Sin
+  caja, sin fondo y sin el acento. «Restablecer demo» es un `.enlace` chico en gris, que toma el
+  verde solo con hover y foco. En desktop va al pie de la columna de la portada, alineado con el
+  borde inferior del escenario; en tablet y móvil, al final de la página. Además, la línea de
+  registro de la portada dice «Archivo de demostración · 08 reservas», para que se vea sin scroll.
+- **Restablecer:** pide confirmación con `window.confirm`. Si se acepta, recupera las 8 reservas
+  iniciales, cierra cualquier panel, vuelve a la portada con el fichero cerrado y deja el foco en
+  el botón. El resultado se anuncia con `role="status"` («Datos de ejemplo restablecidos»), no
+  con `role="alert"`, que sigue reservado a los errores. Cancelar no cambia nada.
+- **Modo real intacto:** sin la nota, con el mismo DOM, los mismos nodos de texto y los mismos
+  píxeles que antes de la demo.
+
+### Funcionamiento
+
+- **Modo por entorno, no por URL:** Nginx sirve `/config.js` (`Cache-Control: no-store`),
+  cargado en el `<head>` antes del bundle. Lo genera al arrancar desde `SITIO_MODO` con un `map`
+  que solo puede emitir `demo` o `real`: `demo` sin importar mayúsculas activa la demo y
+  cualquier otro valor equivale a `real`, así que el texto de la variable nunca llega tal cual al
+  JavaScript. Un valor con comillas dobles rompe la configuración y Nginx no arranca (una falla
+  visible en el despliegue). El Dockerfile define `SITIO_MODO=real` por defecto. `src/modo.js`
+  lee solo `window.__SITIO__`: ningún parámetro de URL, hash ni clave de `localStorage` cambia el
+  modo. En `npm run dev` se usa `public/config.js`, en modo real.
+- **Almacén por visitante:** en modo demo la interfaz usa un almacén local con la misma interfaz
+  que `api.js` y nunca envía escrituras a `/api`. Replica las reglas del backend (nombre y lugar
+  no vacíos y de hasta 100 caracteres, de 1 a 20 personas, fecha futura y dentro del próximo año),
+  así que un nombre de solo espacios produce «No se pudo guardar la reserva.», como el servidor.
+  Editar o eliminar un id inexistente falla como un `404`. Los ids nuevos no se reutilizan.
+  Si `localStorage` no está disponible, los datos viven en memoria hasta recargar.
+- **Piezas:** `src/demo/almacen.js` (almacén y validación), `src/fuenteDeDatos.js` (elige la
+  API o el almacén según `src/modo.js`; `App.jsx` solo conoce la fuente) y `src/catalogo.js`
+  (exporta el catálogo ficticio en modo demo y el real en los demás casos). Los datos se
+  guardan bajo la clave `sitio-demo-v1` con un número de versión: si faltan, son de otra
+  versión o están dañados, el almacén vuelve a las reservas iniciales sin romper la página.
+- **Restablecer demo** vuelve a las reservas iniciales, recalculadas desde ese momento.
+- **API de producción en solo lectura:** con `API_SOLO_LECTURA=true` el backend responde `405`
+  con `Allow: GET` y `{"error":"La API de esta demo es de solo lectura."}` a todo método que no
+  sea GET, HEAD u OPTIONS, antes de llegar al controlador y a la base, también en llamadas
+  directas. HEAD y OPTIONS pasan para que los resuelva el framework, pero no se anuncian: hoy las
+  rutas les responden `405`, como antes de este cambio. Es la protección real: si `/config.js`
+  fallara, la interfaz caería en modo real y toda escritura sería rechazada.
+- **Valor de `API_SOLO_LECTURA`:** sin valor equivale a `false`; acepta `true` o `false` sin
+  importar mayúsculas. **Cualquier otro valor detiene el arranque** con un error que nombra la
+  variable, para que un error de tipeo en producción no deje la API abierta en silencio. Es una
+  mejora respecto del plan original, que ignoraba los valores inválidos.
+
+| Entorno | `SITIO_MODO` | `API_SOLO_LECTURA` | Comportamiento |
+|---|---|---|---|
+| Local (Docker Compose) | `real` (por defecto) | `false` (por defecto) | CRUD real |
+| QA | `real` | `false` | CRUD real; los E2E del pipeline no cambian |
+| Producción | `demo` | `true` | Demo por visitante; la API rechaza escrituras |
+| Preprod (Terraform) | sin definir → `real` | sin definir → `false` | CRUD real |
+
+### Verificación en el pipeline
+
+- **Smoke de QA:** además de API, base, frontend y proxy, exige `/config.js` en modo real y que
+  `POST {}` llegue a la validación (`400`, no crea nada), directo y por el proxy.
+- **E2E de la demo** (`e2e/demo.spec.js`, en el job `e2e`): corre contra QA respondiendo
+  `/config.js` con el modo demo en el navegador de la prueba. Comprueba el aviso, las 8
+  reservas, crear, editar y eliminar, el error de validación, restablecer (cancelar y aceptar),
+  el aislamiento entre visitantes, que la URL y `localStorage` no cambian el modo, y que QA sin
+  intervenir está en modo real. En modo demo no se permite ningún pedido a `/api`.
+- **Smoke de producción:** exige `/config.js` en modo demo y `405` con `Allow: GET` y el error de
+  solo lectura para POST, PUT, PATCH y DELETE, directo a la API y por el proxy. Las pruebas son
+  inofensivas aunque fallara el bloqueo: cuerpo `{}` (no pasa la validación) e id inexistente.
+- Los dos smoke esperan a que Render sirva la versión nueva: una versión anterior, sin
+  `/config.js`, no los hace pasar.
+
+### Limitaciones
+
+- Los datos de cada visitante viven en el `localStorage` de su navegador. Las pestañas del
+  mismo navegador, perfil y origen comparten esos datos, pero la interfaz de una pestaña no se
+  actualiza sola cuando otra los cambia: muestra los cambios al recargar. No se comparten entre
+  navegadores, perfiles ni dispositivos distintos, y se pierden al borrar los datos del sitio.
+- El arranque en frío del frontend gratuito de Render sigue existiendo; la demo no espera a la API.
+- La API de producción sigue publicando por GET los registros que ya tiene su base.

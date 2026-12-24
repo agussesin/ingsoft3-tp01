@@ -8,11 +8,8 @@ import {
   useState,
 } from 'react'
 import './App.css'
-import {
-  cargarReservasDesdeApi,
-  eliminarReservaEnApi,
-  guardarReservaEnApi,
-} from './api'
+import { crearFuenteDeDatos } from './fuenteDeDatos'
+import NotaDemo from './componentes/NotaDemo'
 import {
   contextoNuevaReserva,
   estadoAHash,
@@ -45,6 +42,12 @@ const FORMULARIO_INICIAL = {
 
 const CAMPOS = 'input, select, textarea'
 
+const CONFIRMAR_RESTABLECER =
+  '¿Volver a los datos de ejemplo? Se perderán los cambios hechos en este navegador.'
+
+// API real o almacén por visitante, según el modo de /config.js. Se fija al cargar la página.
+const fuente = crearFuenteDeDatos()
+
 function App() {
   const [reservas, setReservas] = useState([])
   const [formulario, setFormulario] = useState(FORMULARIO_INICIAL)
@@ -56,6 +59,8 @@ function App() {
   // Hasta la primera acción del usuario no se mueve el foco (p. ej. al
   // restaurar una vista desde el hash al recargar).
   const [interactuo, setInteractuo] = useState(false)
+  // Demo: confirma «Restablecer demo» hasta la siguiente acción.
+  const [restablecida, setRestablecida] = useState(false)
 
   const [navegacion, despachar] = useReducer(
     navegar,
@@ -109,6 +114,7 @@ function App() {
 
     coreografia.preparar(vista, siguiente, { origen: elemento })
     setInteractuo(true)
+    setRestablecida(false)
     despachar(accion)
   }
 
@@ -120,7 +126,7 @@ function App() {
 
   const cargarReservas = useCallback(async () => {
     try {
-      const datos = await cargarReservasDesdeApi()
+      const datos = await fuente.cargar()
       setError('')
       setErrorDeCarga(false)
       setReservas(datos)
@@ -310,7 +316,7 @@ function App() {
       guardando.current = true
       setError('')
 
-      await guardarReservaEnApi(datos, reservaEditada)
+      await fuente.guardar(datos, reservaEditada)
 
       setFormulario(FORMULARIO_INICIAL)
       // Primero los datos, después la vista: el panel del lugar guardado
@@ -345,7 +351,7 @@ function App() {
       borrando.current.add(id)
       setError('')
 
-      await eliminarReservaEnApi(id)
+      await fuente.eliminar(id)
 
       enfocarTituloAlRecargar.current = true
       if (!(await cargarReservas())) {
@@ -356,6 +362,30 @@ function App() {
       setError(problema.message)
     } finally {
       borrando.current.delete(id)
+    }
+  }
+
+  // Solo en modo demo: vuelve a las reservas iniciales y a la portada con el
+  // fichero cerrado. El foco queda en el botón (también si cierra un panel:
+  // pasa a ser su origen) y el estado se anuncia con role="status".
+  async function restablecerDemo(evento) {
+    const boton = evento.currentTarget
+
+    if (!window.confirm(CONFIRMAR_RESTABLECER)) {
+      return
+    }
+
+    try {
+      setError('')
+      await fuente.restablecer()
+      setFormulario(FORMULARIO_INICIAL)
+      setFiltroLugares(null)
+      await cargarReservas()
+      origen.current = boton
+      ir({ tipo: 'cerrarCategoria' })
+      setRestablecida(true)
+    } catch (problema) {
+      setError(problema.message)
     }
   }
 
@@ -385,11 +415,12 @@ function App() {
   ) : null
 
   return (
-    <div className="escena" data-nivel={nivel}>
+    <div className={`escena${fuente.demo ? ' escena--demo' : ''}`} data-nivel={nivel}>
       <Portada
         nivel={nivel}
         totalReservas={cargando ? null : reservas.length}
         sinDatos={errorDeCarga}
+        demo={fuente.demo}
         onNuevaReserva={abrirNuevaReserva}
         onVerReservas={verReservas}
       />
@@ -433,6 +464,10 @@ function App() {
           />
         )}
       </main>
+
+      {fuente.demo && (
+        <NotaDemo restablecida={restablecida} onRestablecer={restablecerDemo} />
+      )}
     </div>
   )
 }

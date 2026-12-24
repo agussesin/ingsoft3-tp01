@@ -170,19 +170,33 @@ jobs:
         run: |
           echo "Esperando a que QA esté vivo..."
 
+          # QA conserva el CRUD real: modo real y escrituras que llegan a la validación
+          # (POST {} → 400, sin crear nada; con la API en solo lectura sería 405).
+          modo_real() {
+            curl -fsS --max-time 10 "$URL_FRONT/config.js" | grep -qF "modo: 'real'"
+          }
+
+          escritura_abierta() {
+            [ "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -X POST \
+              -H 'Content-Type: application/json' -d '{}' "$1/api/reservas")" = "400" ]
+          }
+
           for i in $(seq 1 30); do
             if curl -fsS --max-time 10 "$URL_API/health" \
                && curl -fsS --max-time 10 "$URL_API/api/reservas" > /dev/null \
                && curl -fsS --max-time 10 "$URL_FRONT/" > /dev/null \
-               && curl -fsS --max-time 10 "$URL_FRONT/api/reservas" > /dev/null; then
-              echo "QA responde: API + BD + frontend + proxy /api/reservas"
+               && curl -fsS --max-time 10 "$URL_FRONT/api/reservas" > /dev/null \
+               && modo_real \
+               && escritura_abierta "$URL_API" \
+               && escritura_abierta "$URL_FRONT"; then
+              echo "QA responde: API + BD + frontend + proxy /api/reservas, modo real y escrituras habilitadas"
               exit 0
             fi
 
             sleep 20
           done
 
-          echo "QA no respondió a tiempo"
+          echo "QA no respondió a tiempo (o no está en modo real con escrituras habilitadas)"
           exit 1
 
   integracion:
@@ -243,7 +257,7 @@ jobs:
         working-directory: ./frontend
         env:
           E2E_BASE_URL: https://reservas-front-qa-h1ki.onrender.com
-        run: npx playwright test e2e/reservas.spec.js --workers=1
+        run: npx playwright test e2e/reservas.spec.js e2e/demo.spec.js --workers=1
 
       - name: Publicar reporte E2E
         if: ${{ !cancelled() }}
@@ -283,17 +297,54 @@ jobs:
         run: |
           echo "Esperando a que PROD responda..."
 
+          # Demo pública: el frontend sirve el modo demo y la API rechaza toda escritura,
+          # directo y a través del proxy. Las pruebas son inofensivas aunque no hubiera
+          # bloqueo: POST {} y PUT {} fallan la validación (400) y el id no existe (404).
+          modo_demo() {
+            curl -fsS --max-time 10 "$URL_FRONT/config.js" | grep -qF "modo: 'demo'"
+          }
+
+          rechaza() {
+            local metodo="$1" url="$2" cabeceras cuerpo codigo
+            cabeceras=$(mktemp)
+            cuerpo=$(mktemp)
+            codigo=$(curl -sS --max-time 10 -X "$metodo" -H 'Content-Type: application/json' \
+              -d '{}' -D "$cabeceras" -o "$cuerpo" -w '%{http_code}' "$url") || codigo="sin respuesta"
+            if [ "$codigo" = "405" ] \
+               && tr -d '\r' < "$cabeceras" | grep -qix 'allow: GET' \
+               && grep -qF 'solo lectura' "$cuerpo"; then
+              rm -f "$cabeceras" "$cuerpo"
+              return 0
+            fi
+            echo "  $metodo $url → $codigo (se esperaba 405 de solo lectura)"
+            rm -f "$cabeceras" "$cuerpo"
+            return 1
+          }
+
+          solo_lectura() {
+            local base resultado=0
+            for base in "$URL_API" "$URL_FRONT"; do
+              rechaza POST "$base/api/reservas" || resultado=1
+              rechaza PUT "$base/api/reservas/2147483647" || resultado=1
+              rechaza PATCH "$base/api/reservas/2147483647" || resultado=1
+              rechaza DELETE "$base/api/reservas/2147483647" || resultado=1
+            done
+            return $resultado
+          }
+
           for i in $(seq 1 30); do
             if curl -fsS --max-time 10 "$URL_API/health" \
                && curl -fsS --max-time 10 "$URL_API/api/reservas" > /dev/null \
                && curl -fsS --max-time 10 "$URL_FRONT/" > /dev/null \
-               && curl -fsS --max-time 10 "$URL_FRONT/api/reservas" > /dev/null; then
-              echo "PROD responde: API + BD + frontend + proxy /api/reservas"
+               && curl -fsS --max-time 10 "$URL_FRONT/api/reservas" > /dev/null \
+               && modo_demo \
+               && solo_lectura; then
+              echo "PROD responde: API + BD + frontend + proxy, modo demo y API de solo lectura"
               exit 0
             fi
 
             sleep 20
           done
 
-          echo "PROD no respondió a tiempo"
+          echo "PROD no respondió a tiempo (o no está en modo demo con la API de solo lectura)"
           exit 1

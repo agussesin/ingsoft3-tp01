@@ -1,3 +1,11 @@
+# Demo pública: SITIO_MODO llega del entorno. Solo "demo" activa la demo (map no distingue
+# mayúsculas); cualquier otro valor es "real". El texto de la variable nunca se escribe tal cual
+# en el JavaScript servido.
+map "${SITIO_MODO}" $sitio_modo {
+    demo    demo;
+    default real;
+}
+
 server {
     listen 80;
 
@@ -5,6 +13,12 @@ server {
         root /usr/share/nginx/html;
         index index.html;
         try_files $uri $uri/ /index.html;
+    }
+
+    location = /config.js {
+        default_type application/javascript;
+        add_header Cache-Control "no-store" always;
+        return 200 "window.__SITIO__ = Object.freeze({ modo: '$sitio_modo' })\n";
     }
 
     resolver ${DNS_RESOLVER} valid=10s ipv6=off;
