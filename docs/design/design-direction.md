@@ -337,6 +337,22 @@ referencias regionales literales. Datos en `frontend/src/demo/datos.js`.
 | Local (Docker Compose) | `real` (por defecto) | `false` (por defecto) | CRUD real |
 | QA | `real` | `false` | CRUD real; los E2E del pipeline no cambian |
 | Producción | `demo` | `true` | Demo por visitante; la API rechaza escrituras |
+| Preprod (Terraform) | sin definir → `real` | sin definir → `false` | CRUD real |
+
+### Verificación en el pipeline
+
+- **Smoke de QA:** además de API, base, frontend y proxy, exige `/config.js` en modo real y que
+  `POST {}` llegue a la validación (`400`, no crea nada), directo y por el proxy.
+- **E2E de la demo** (`e2e/demo.spec.js`, en el job `e2e`): corre contra QA respondiendo
+  `/config.js` con el modo demo en el navegador de la prueba. Comprueba el aviso, las 8
+  reservas, crear, editar y eliminar, el error de validación, restablecer (cancelar y aceptar),
+  el aislamiento entre visitantes, que la URL y `localStorage` no cambian el modo, y que QA sin
+  intervenir está en modo real. En modo demo no se permite ningún pedido a `/api`.
+- **Smoke de producción:** exige `/config.js` en modo demo y `405` con `Allow: GET` y el error de
+  solo lectura para POST, PUT, PATCH y DELETE, directo a la API y por el proxy. Las pruebas son
+  inofensivas aunque fallara el bloqueo: cuerpo `{}` (no pasa la validación) e id inexistente.
+- Los dos smoke esperan a que Render sirva la versión nueva: una versión anterior, sin
+  `/config.js`, no los hace pasar.
 
 ### Limitaciones
 

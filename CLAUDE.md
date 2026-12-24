@@ -34,8 +34,9 @@ promovida de QA a producción. Solo estos cambios en zonas protegidas:
   arranque. Rutas, campos y formatos no cambian.
 - `frontend/default.conf.template`: `location = /config.js` generado desde `SITIO_MODO`.
 - `frontend/Dockerfile`: valor por defecto `SITIO_MODO=real` en el `ENV` existente.
-- `.github/workflows/ci.yml`: smoke de QA (`config.js` en modo real) y de producción
-  (`config.js` en modo demo y `405` a las escrituras, directo y por el proxy).
+- `.github/workflows/ci.yml`: smoke de QA (`config.js` en modo real y `POST {}` → `400`) y de
+  producción (`config.js` en modo demo y `405` con `Allow: GET` a POST, PUT, PATCH y DELETE,
+  directo y por el proxy), y `e2e/demo.spec.js` en el job `e2e`, contra QA.
 
 Variables por entorno (se cargan en Render): QA `SITIO_MODO=real` y `API_SOLO_LECTURA=false`;
 producción `SITIO_MODO=demo` y `API_SOLO_LECTURA=true`. El modo no se puede cambiar desde el
@@ -46,6 +47,10 @@ requiriendo aprobación.
 ## Contrato de los tests E2E (`frontend/e2e/reservas.spec.js`)
 
 Los E2E solo corren tras mergear a `main`, contra QA. Romperlos no se detecta en el PR.
+
+`frontend/e2e/demo.spec.js` prueba la demo contra el mismo QA, simulando `/config.js` en el
+navegador: depende del aviso, del botón `Restablecer demo`, de su confirmación, del
+`role="status"` «Datos de ejemplo restablecidos» y de «Archivo de demostración» en la portada.
 
 - **Botones** (nombre accesible exacto, uno solo visible por nombre en la página, salvo los de cada tarjeta):
   `Nueva reserva`, `Ver reservas`, `Guardar reserva`, `Editar`, `Eliminar`.
