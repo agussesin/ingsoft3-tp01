@@ -86,11 +86,51 @@ describe('API de reservas', () => {
       .rejects.toThrow('No se pudo guardar la reserva.')
   })
 
-  it('propaga los errores de red sin cambiarlos', async () => {
-    const pedir = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
+  describe('sin conexión, nunca muestra el texto técnico del navegador', () => {
+    const caidas = [
+      ['Chrome', new TypeError('Failed to fetch')],
+      ['Safari', new TypeError('Load failed')],
+      ['Firefox', new TypeError('NetworkError when attempting to fetch resource.')],
+    ]
 
-    await expect(guardarReservaEnApi(datos, null, pedir))
-      .rejects.toThrow('Failed to fetch')
+    it.each(caidas)('cargar (%s)', async (_, problema) => {
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(problema))
+
+      const error = await traerJson('/api/reservas').catch((e) => e)
+
+      expect(error.message).toBe('No se pudieron cargar las reservas.')
+      expect(error.cause).toBe(problema)
+      vi.unstubAllGlobals()
+    })
+
+    it.each(caidas)('guardar (%s), con el texto exacto del contrato E2E', async (_, problema) => {
+      const pedir = vi.fn().mockRejectedValue(problema)
+
+      const error = await guardarReservaEnApi(datos, null, pedir).catch((e) => e)
+
+      expect(error.message).toBe('No se pudo guardar la reserva.')
+      expect(error.cause).toBe(problema)
+    })
+
+    it.each(caidas)('eliminar (%s)', async (_, problema) => {
+      const pedir = vi.fn().mockRejectedValue(problema)
+
+      const error = await eliminarReservaEnApi(5, pedir).catch((e) => e)
+
+      expect(error.message).toBe('No se pudo eliminar la reserva.')
+      expect(error.cause).toBe(problema)
+    })
+  })
+
+  it('una respuesta que no es JSON (p. ej., HTML de un proxy) se informa como error de carga', async () => {
+    const html = new SyntaxError('Unexpected token \'<\', "<!doctype "... is not valid JSON')
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: vi.fn().mockRejectedValue(html) }))
+
+    const error = await traerJson('/api/reservas').catch((e) => e)
+
+    expect(error.message).toBe('No se pudieron cargar las reservas.')
+    expect(error.cause).toBe(html)
+    vi.unstubAllGlobals()
   })
 
   it('usa fetch global por defecto al guardar y eliminar', async () => {
