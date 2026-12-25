@@ -1,0 +1,127 @@
+<!doctype html>
+<!--
+  Portada de SITIO (Open Graph, 1200 × 630). Fuente de frontend/public/og.png.
+  La genera generar.cjs: captura el fichero 3D de la app (fichero.png) y exporta esta página.
+  Misma tipografía y tokens que la interfaz (ver marca.md); sin referencias técnicas.
+-->
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: Newsreader;
+        src: url(../../../frontend/src/assets/fuentes/Newsreader-opsz-wght.woff2);
+        font-weight: 200 800;
+      }
+
+      @font-face {
+        font-family: NewsreaderItalica;
+        src: url(../../../frontend/src/assets/fuentes/Newsreader16pt-Italic.woff2);
+        font-style: italic;
+      }
+
+      @font-face {
+        font-family: Plex;
+        src: url(../../../frontend/src/assets/fuentes/IBMPlexMono-Medium-Latin1.woff2);
+        font-weight: 500;
+      }
+
+      body {
+        margin: 0;
+      }
+
+      .portada {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: #f2ece1; /* --marfil */
+        color: #171613; /* --tinta */
+      }
+
+      .texto {
+        position: absolute;
+        top: 78px;
+        left: 80px;
+        width: 560px;
+      }
+
+      .mono {
+        font: 500 15px Plex;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .registro {
+        color: #5f5a51; /* --secundario */
+      }
+
+      .marca {
+        margin-top: 44px;
+        font-family: Newsreader;
+        font-size: 168px;
+        line-height: 0.82;
+        letter-spacing: 0.01em;
+      }
+
+      .descriptor {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-top: 22px;
+        font-size: 16px;
+        letter-spacing: 0.16em;
+      }
+
+      .descriptor::before {
+        content: '';
+        width: 48px;
+        height: 2px;
+        background: #171613;
+      }
+
+      .lema {
+        margin-top: 40px;
+        font: italic 46px NewsreaderItalica;
+        line-height: 1.1;
+      }
+
+      .fichero {
+        position: absolute;
+        top: 96px;
+        right: 36px;
+        width: 560px;
+      }
+
+      .pie {
+        position: absolute;
+        right: 80px;
+        bottom: 56px;
+        left: 80px;
+        display: flex;
+        justify-content: space-between;
+        padding-top: 18px;
+        border-top: 1px solid #d9d0bf; /* --canto */
+        color: #5f5a51;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="portada" id="portada">
+      <div class="texto">
+        <div class="registro mono">Archivo de demostración</div>
+        <div class="marca">SITIO</div>
+        <div class="descriptor mono">Archivo de reservas</div>
+        <div class="lema">Cada lugar, en su sitio.</div>
+      </div>
+
+      <img class="fichero" src="fichero.png" alt="" />
+
+      <div class="pie mono">
+        <span>Restaurantes · Coworking · Cultura y eventos · Bienestar</span>
+        <span>Demo pública</span>
+      </div>
+    </div>
+  </body>
+</html>
